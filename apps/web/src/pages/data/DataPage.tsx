@@ -1,6 +1,27 @@
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { PretrainingTab } from './PretrainingTab'
+import { SftTab } from './SftTab'
 
-// PLACEHOLDER: owned by a feature unit. Replace the body, keep the default export.
 export default function DataPage() {
-  return <PageHeader title="Data" description="FineWeb-Edu, tokenization and shards." />
+  return (
+    <div>
+      <PageHeader
+        title="Data"
+        description="What SarthLLM learned from: web text for pretraining, then small synthetic repair tasks for fine-tuning."
+      />
+      <Tabs defaultValue="pretraining">
+        <TabsList>
+          <TabsTrigger value="pretraining">Pretraining data</TabsTrigger>
+          <TabsTrigger value="sft">SFT data</TabsTrigger>
+        </TabsList>
+        <TabsContent value="pretraining" className="pt-4">
+          <PretrainingTab />
+        </TabsContent>
+        <TabsContent value="sft" className="pt-4">
+          <SftTab />
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
 }
