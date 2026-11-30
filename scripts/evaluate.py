@@ -25,10 +25,22 @@ def test_loss(model, tc, device, max_windows, batch_size):
     return calc_loss_loader(loader, model, device), num_windows
 
 
-def main(test_windows, hellaswag_limit, batch_size, output):
+def load_weights(tc, device, weights):
+    if weights:
+        from sarthllm.model.llm import SarthLLM
+
+        checkpoint = torch.load(weights, map_location=device, weights_only=True)
+        model = SarthLLM(cfg)
+        model.load_state_dict(checkpoint["model"])
+        print(f"loaded {weights} from step {checkpoint['step']}")
+        return model.to(device).eval()
+    return load_model(tc["hf_runs_repo"], device)
+
+
+def main(test_windows, hellaswag_limit, batch_size, output, weights=None):
     tc = yaml.safe_load(Path("configs/train.yaml").read_text())
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = load_model(tc["hf_runs_repo"], device)
+    model = load_weights(tc, device, weights)
 
     with torch.autocast(device_type=device, dtype=torch.float16, enabled=device == "cuda"):
         loss, num_windows = test_loss(model, tc, device, test_windows, batch_size)
@@ -43,7 +55,8 @@ def main(test_windows, hellaswag_limit, batch_size, output):
 
     results = {"test_loss": loss, "perplexity": math.exp(loss), "test_windows": num_windows,
                "hellaswag_acc": hellaswag["acc"], "hellaswag_acc_norm": p,
-               "hellaswag_stderr": stderr, "hellaswag_examples": n}
+               "hellaswag_stderr": stderr, "hellaswag_examples": n,
+               "device": device, "weights": weights or "hf:" + tc["hf_runs_repo"]}
     Path(output).parent.mkdir(parents=True, exist_ok=True)
     Path(output).write_text(json.dumps(results, indent=2))
     print(f"saved {output}")
@@ -55,5 +68,6 @@ if __name__ == "__main__":
     parser.add_argument("--hellaswag-limit", type=int, default=500, help="0 = all 10,042 examples")
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--output", default="artifacts/eval/base_results.json")
+    parser.add_argument("--weights", default=None, help="local checkpoint path (default: best.pt from the Hub)")
     args = parser.parse_args()
-    main(args.test_windows, args.hellaswag_limit, args.batch_size, args.output)
+    main(args.test_windows, args.hellaswag_limit, args.batch_size, args.output, args.weights)

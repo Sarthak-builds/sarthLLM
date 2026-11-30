@@ -1,0 +1,87 @@
+# where the clean text comes from (must match the pretraining split, so test text was never trained on)
+source:
+  data_dir: artifacts/data/fineweb_edu
+  max_tokens: 500000000
+  test_ratio: 0.01
+  split_seed: 2104
+  chunk_min_words: 20
+  chunk_max_words: 120
+  max_input_tokens: 160
+
+# how many examples to generate
+sizes:
+  train: 100000
+  val: 500
+  test_per_task: 2000
+  test_identity: 500
+
+# share of each task in the training set (sums to 1.0)
+mix:
+  punctuation: 0.20
+  typos: 0.20
+  spacing: 0.20
+  combined: 0.35
+  identity: 0.05
+
+# corruption settings; ranges are [low, high], sampled once per example
+noise:
+  punctuation:
+    variants: {lower_only: 0.2, punct_only: 0.3, both: 0.5}
+  typos:
+    rate: [0.01, 0.08]          # chance that a letter gets a typo
+    ops: {swap: 0.25, delete: 0.25, insert: 0.15, substitute: 0.25, duplicate: 0.10}
+  spacing:
+    strength: [0.05, 0.30]      # chance of damaging each word boundary
+    ops: {merge: 0.35, split: 0.25, double_space: 0.15, line_break: 0.15, hyphen_break: 0.10}
+  combined:
+    num_ops: [2, 3]             # how many of the three corruptions to stack
+
+# several wordings per task, so the model does not depend on one exact instruction
+instructions:
+  punctuation:
+    - "Add the missing punctuation and capitalization."
+    - "Restore the punctuation and capital letters in the text."
+    - "Fix the punctuation and capitalization."
+    - "Rewrite the text with correct punctuation and capitalization."
+    - "Put the punctuation and capital letters back."
+  typos:
+    - "Fix the spelling mistakes in the text."
+    - "Correct the typos."
+    - "Rewrite the text without spelling errors."
+    - "Fix all typing errors in the following text."
+    - "Correct the misspelled words."
+  spacing:
+    - "Fix the spacing and line breaks in the text."
+    - "Repair the broken spacing in the text."
+    - "Remove the stray line breaks and fix the spaces between words."
+    - "Rejoin the split words and fix the spacing."
+    - "Clean up the spacing."
+  combined:                      # identity examples reuse these
+    - "Clean up this text."
+    - "Fix the errors in the text."
+    - "Correct the spelling, punctuation and spacing."
+    - "Rewrite the text so it is clean and correct."
+    - "Edit the text to fix all mistakes."
+
+seed: 2104
+# where the generated jsonl splits and the sft run live
+output_dir: artifacts/sft
+
+# training recipe (warm start from the pretrained base)
+train:
+  base_weights: artifacts/runs/pretrain/best.pt
+  base_repo: Sarthakhq/sarthllm-runs
+  out_dir: artifacts/runs/sft
+  epochs: 1
+  batch_size: 8
+  lr: 5.0e-5
+  min_lr: 5.0e-6
+  warmup_ratio: 0.05
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+  eval_every: 50
+  log_every: 10
+  seed: 2104
+  max_steps: null

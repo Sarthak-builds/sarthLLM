@@ -1,0 +1,160 @@
+# Instruction fine-tuning: SarthLLM Editor
+
+Status: the complete pipeline is implemented and smoke-tested. The scaled 100k-example run is
+pending GPU time. Smoke-test numbers are not quality results and are deliberately kept out of the
+results table below.
+
+## 1. Goal and scope
+
+Turn the pretrained base model (`sarthllm-base`, 124M parameters, 495M tokens of FineWeb-Edu) into **one multi-task text-cleanup model**: it takes messy English text and returns the cleaned version.
+
+- Why this task: it is narrow, the model only has to copy most of the input and fix a few things, wrong answers are cheap and checkable, and it is useful locally and privately (dictation output, OCR or PDF text, rough notes).
+- Why it is a good fit for a 124M model: copy-heavy tasks are learnable at this size. Open-ended question answering is not.
+- Out of scope: general chat, factual question answering, reasoning, code, non-English text, RLHF.
+
+## 2. Tasks
+
+| Task | Input (corrupted) | Target |
+|---|---|---|
+| `punctuation` | text lowercased and/or stripped of punctuation | original text |
+| `typos` | character-level noise: swaps, deletions, insertions, keyboard-neighbour substitutions | original text |
+| `spacing` | merged words, split words, double spaces, hard line breaks, hyphenated line ends | original text |
+| `combined` | two or three of the above at random strengths | original text |
+| `identity` (about 5% of the data) | already clean text | the same text, unchanged |
+
+The `identity` examples teach the model **not to over-edit**.
+
+## 3. Prompt format
+
+Alpaca style, as in the book (Chapter 7). Every task has 5 to 10 paraphrased instructions, so the model is not tied to one exact wording.
+
+```
+Below is an instruction that describes a task. Write a response that appropriately completes the request.
+
+### Instruction:
+{instruction}
+
+### Input:
+{corrupted text}
+
+### Response:
+{clean text}<|endoftext|>
+```
+
+- Loss is computed on the response tokens only. Prompt tokens are masked (`ignore_index = -100`).
+- Every response ends with `<|endoftext|>`, which is how the model learns to stop.
+- Each example must fit in 1,024 tokens. Inputs are kept to 160 tokens or fewer, and the CLI splits long documents into sentence-aligned chunks.
+
+## 4. Data generation (no labeling, no licensing work)
+
+All training pairs are generated from text the base model's pipeline already has.
+
+1. **Source text:** decode windows from the FineWeb-Edu shards and cut them into chunks of 20 to 120 words at sentence boundaries. Drop chunks containing `<|endoftext|>`, unusual characters or exact duplicates.
+2. **Corrupt:** apply seeded noise functions per task. Noise strength is sampled per example from a range in the config, so the model sees light and heavy corruption.
+3. **Splits, and one leakage rule:**
+   - Training chunks come from the pretraining **train** windows.
+   - Test chunks come from the pretraining **test** windows (the split the base model never saw), so the evaluation text is not memorized.
+   - A small validation set comes from train windows and is used only to pick checkpoints.
+4. **Sizes (starting point):** 100,000 train examples, 500 validation examples, 2,000 test examples per task. Generate fresh data instead of repeating epochs.
+5. **Mix:** roughly 20% each for `punctuation`, `typos` and `spacing`, 35% `combined`, 5% `identity`.
+6. **Versioning:** every example stores its task, noise parameters and seed. The generated JSONL files are pushed to a private Hugging Face dataset repo, and the noise ranges live in one config file.
+
+## 5. Training recipe
+
+| Setting | Value |
+|---|---|
+| Start from | the final base weights (`best.pt` from run-001), a fresh optimizer |
+| Method | full fine-tuning |
+| Optimizer | AdamW, weight decay 0.1 (matrices only), betas (0.9, 0.95) |
+| Learning rate | peak 5e-5, 5% warmup, cosine down to 10%. Try 2e-5 and 1e-4 as well |
+| Batch | about 32 sequences per step, using dynamic padding |
+| Length | 1 epoch over about 100k examples, roughly 3,100 steps |
+| Precision | fp16 with gradient scaler (T4) |
+| Checkpoints | reuse the pretraining checkpoint and Hub sync code |
+| Compute | about 1 to 1.5 hours on one T4 |
+
+The SFT loop reuses the pretraining optimizer and warmup/cosine schedule. It differs in the dataset, the response-only loss mask, the warm start and a simple best-validation checkpoint. Full-run Hub sync and resume can reuse the pretraining helpers when the scaled run is launched.
+
+## 6. Evaluation
+
+Decoding is greedy (temperature 0), stopping at `<|endoftext|>`, with a maximum length of 1.3 x input length + 20 tokens.
+
+| Metric | Meaning |
+|---|---|
+| Exact match | output equals the target exactly (higher is better) |
+| Character error rate (CER) | edit distance divided by target length (lower is better) |
+| Over-edit rate | on `identity` examples, the share where the output differs from the input (lower is better) |
+| Number preservation | digits in the output equal the digits in the input (higher is better) |
+| Failure rate | no `<|endoftext|>` in time, repetition loops, or length ratio outside 0.9 to 1.1 |
+
+Baselines, so the numbers mean something: **copy the input** (CER of doing nothing) and a **simple rule-based fixer** per task (for example regex whitespace cleanup).
+
+**Real-world check:** 20 hand-collected messy texts (real dictation or OCR output) judged by hand, because synthetic noise is never exactly real noise.
+
+Report standard errors. With 2,000 test examples per task, differences under about 2 points are noise.
+
+## 7. Ablations
+
+1. **Pretrained vs random init:** the same SFT from random weights shows what 14.5 hours of pretraining bought.
+2. **With vs without `identity` examples:** shows the effect on over-editing.
+3. **Single-task vs multi-task:** does mixing tasks help or hurt each one?
+4. **Data size:** 10k, 30k and 100k examples, as a learning curve.
+
+Priority: 1 and 2 first (cheap and informative).
+
+## 8. Planned files
+
+```
+configs/sft.yaml            tasks, noise ranges, mix, sizes, training settings (single source of truth)
+src/sarthllm/sft/
+  noise.py                  pure, seeded corruption functions            (done)
+  build_data.py             shards -> train / val / test JSONL           (done)
+  format.py                 prompt template, tokenization, loss mask     (done)
+  dataset.py                SftDataset and collate function             (done)
+  train.py                  SFT loop (warm start, optim/schedule, best)  (done)
+  metrics.py                exact match, CER, over-edit, preservation    (done)
+scripts/evaluate_sft.py     runs all metrics and baselines, writes JSON (done)
+```
+
+## 9. Release checklist
+
+- [ ] Evaluation results JSON and a few before/after examples saved
+- [ ] `sarthllm-instruct` weights pushed to the Hugging Face Hub with a model card (tasks, prompt format, metrics, limits)
+- [ ] SFT dataset pushed to a private dataset repo, then made public if the base data license allows it
+- [ ] Git tag for the code version (for example `sft-001`)
+- [ ] CLI command `sarthllm clean` (chunks long input, never edits files in place)
+- [ ] This document updated with the final numbers
+
+## 10. Known risks and limits
+
+- The model may rewrite names, numbers or technical terms. The number-preservation metric watches this, and the CLI shows a diff.
+- Long inputs can drift or loop. The CLI chunks the input and stops on repetition.
+- English only. The GPT-2 tokenizer and the training data do not cover other scripts.
+- Synthetic noise differs from real noise. Always check real examples.
+
+## 11. Results (pending the full run)
+
+The pipeline was smoke-tested on 120 train / 20 val / 40 test examples for 2 optimizer steps. It
+proved the data builder, prompt formatting, response-only mask, warm start, checkpointing, greedy
+generation and metric computation all work. An undertrained 2-step model predictably fails the
+quality metrics, so those numbers are not recorded as results.
+
+| Task | Baseline CER (copy input) | Rule-based CER | SarthLLM-Editor CER | Exact match |
+|---|---|---|---|---|
+| punctuation | TBD | TBD | TBD | TBD |
+| typos | TBD | TBD | TBD | TBD |
+| spacing | TBD | TBD | TBD | TBD |
+| combined | TBD | TBD | TBD | TBD |
+
+Over-edit rate: TBD. Number preservation: TBD. Failure rate: TBD.
+
+To produce the real table:
+
+```bash
+uv run python -m sarthllm.sft.build_data --config configs/sft.yaml   # full 100k examples
+uv run python -m sarthllm.sft.train --config configs/sft.yaml        # GPU
+uv run python scripts/evaluate_sft.py --limit 0                      # all test examples
+```
+
+The metrics code already reports the copy-input and rule-based baselines next to the model, so the
+results file is directly comparable to the table above.

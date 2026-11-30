@@ -1,0 +1,67 @@
+{
+  "model": {
+    "n": 5,
+    "exact_match": 0.0,
+    "cer": 0.7826036756944128,
+    "number_preservation": 0.2,
+    "failure_rate": 1.0,
+    "over_edit_rate": 1.0
+  },
+  "baseline_copy": {
+    "n": 5,
+    "exact_match": 0.2,
+    "cer": 0.03377169182886154,
+    "number_preservation": 1.0,
+    "failure_rate": 0.0,
+    "over_edit_rate": 0.0
+  },
+  "baseline_rule": {
+    "n": 5,
+    "exact_match": 0.2,
+    "cer": 0.030298348155975152,
+    "number_preservation": 1.0,
+    "failure_rate": 0.0,
+    "over_edit_rate": 0.0
+  },
+  "by_task": {
+    "punctuation": {
+      "n": 1,
+      "exact_match": 0.0,
+      "cer": 0.7755581668625147,
+      "number_preservation": 0.0,
+      "failure_rate": 1.0
+    },
+    "typos": {
+      "n": 1,
+      "exact_match": 0.0,
+      "cer": 0.7915194346289752,
+      "number_preservation": 0.0,
+      "failure_rate": 1.0
+    },
+    "spacing": {
+      "n": 1,
+      "exact_match": 0.0,
+      "cer": 0.7239819004524887,
+      "number_preservation": 1.0,
+      "failure_rate": 1.0
+    },
+    "combined": {
+      "n": 1,
+      "exact_match": 0.0,
+      "cer": 0.7508833922261484,
+      "number_preservation": 0.0,
+      "failure_rate": 1.0
+    },
+    "identity": {
+      "n": 1,
+      "exact_match": 0.0,
+      "cer": 0.8710754843019372,
+      "number_preservation": 0.0,
+      "failure_rate": 1.0,
+      "over_edit_rate": 1.0
+    }
+  },
+  "n": 5,
+  "weights": "artifacts/runs/sft/best.pt",
+  "device": "cpu"
+}

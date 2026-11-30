@@ -1,5 +1,7 @@
 import torch
+
 from sarthllm.data.tokenizer import EOT_ID, decode, encode
+
 
 @torch.no_grad()
 def generate(model, input_ids, max_new_tokens, temperature=0.0, top_k=None, eos_id=None):

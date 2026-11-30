@@ -32,6 +32,6 @@ def load_latest_checkpoint(out_dir, device):
     for checkpoint_path in reversed(list_checkpoints(out_dir)):  # newest first
         try:
             return torch.load(checkpoint_path, map_location=device, weights_only=True)
-        except Exception as error:  # corrupt or half-written file: fall back to the older one
+        except Exception as error:  # noqa: BLE001 - corrupt files can raise any torch error
             print(f"could not read {checkpoint_path.name} ({error}); trying an older checkpoint")
     return None

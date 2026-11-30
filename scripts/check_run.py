@@ -11,7 +11,8 @@ print("files:", files)
 print("newest checkpoint:", checkpoints[-1] if checkpoints else None)
 
 metrics_path = hf_hub_download(REPO, "metrics.jsonl", repo_type="model")
-records = [json.loads(line) for line in open(metrics_path)]
+with open(metrics_path) as f:
+    records = [json.loads(line) for line in f]
 last = records[-1]
 evals = [r for r in records if "test_loss" in r]
 print(f"last step {last['step']} | train loss {last['train_loss']:.3f} | tokens seen {last['tokens_seen']:,}")

@@ -1,0 +1,11 @@
+{
+  "test_loss": 3.890624613761902,
+  "perplexity": 48.94144647965239,
+  "test_windows": 200,
+  "hellaswag_acc": 0.31,
+  "hellaswag_acc_norm": 0.312,
+  "hellaswag_stderr": 0.02071984555926998,
+  "hellaswag_examples": 500,
+  "device": "cpu",
+  "weights": "artifacts\\runs\\pretrain\\best.pt"
+}

@@ -56,7 +56,7 @@ def push_run(out_dir, repo_id, include_best=False):
     try:
         _push_run(out_dir, repo_id, include_best)
         return True
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - a failed upload must never stop training
         print(f"WARNING: upload to {repo_id} failed ({error!r}); training continues")
         return False
 
@@ -92,9 +92,9 @@ def _push_run(out_dir, repo_id, include_best):
 
     old_checkpoints = [f for f in files if f.startswith("ckpt_") and f.endswith(".pt") and f < newest.name]
     for name in old_checkpoints:
-        with_retries(lambda: api.delete_file(name, repo_id=repo_id, repo_type="model"))
+        with_retries(lambda name=name: api.delete_file(name, repo_id=repo_id, repo_type="model"))
     if old_checkpoints or include_best:  # drop old file versions so storage does not pile up
         try:
             api.super_squash_history(repo_id, repo_type="model")
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - history squashing is best-effort
             print(f"could not squash history ({error!r}); harmless")

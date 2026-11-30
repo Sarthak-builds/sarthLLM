@@ -1,22 +1,40 @@
 # HellaSwag evaluation: pick the most likely ending for each example (random guessing = 25%).
 import json
-import urllib.request
 from pathlib import Path
 
 import torch
 
 from sarthllm.data.tokenizer import encode
 
-HELLASWAG_URL = "https://raw.githubusercontent.com/rowanz/hellaswag/master/data/hellaswag_val.jsonl"
+HELLASWAG_REPO = "Rowan/hellaswag"
+HELLASWAG_PARQUET = "data/validation-00000-of-00001.parquet"
+
+
+def _download_examples(path):
+    """Fetches the official validation split from the Hugging Face dataset and caches it as JSONL."""
+    import pyarrow.parquet as pq
+    from huggingface_hub import hf_hub_download
+
+    parquet = hf_hub_download(HELLASWAG_REPO, HELLASWAG_PARQUET, repo_type="dataset")
+    rows = pq.read_table(parquet).to_pylist()
+    examples = [
+        {"ctx": row["ctx"], "endings": row["endings"], "label": int(row["label"]),
+         "activity_label": row["activity_label"], "source_id": row["source_id"]}
+        for row in rows
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.writelines(json.dumps(example, ensure_ascii=False) + "\n" for example in examples)
+    return examples
 
 
 def load_examples(path, limit=None):
     path = Path(path)
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(HELLASWAG_URL, path)
-    with open(path) as f:
-        examples = [json.loads(line) for line in f]
+    if path.exists():
+        with open(path, encoding="utf-8") as f:
+            examples = [json.loads(line) for line in f]
+    else:
+        examples = _download_examples(path)
     return examples[:limit] if limit else examples
 
 

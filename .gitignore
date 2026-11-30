@@ -18,6 +18,22 @@ dist/
 # data and checkpoints (go to HF Hub, not git)
 artifacts/*
 !artifacts/.gitkeep
+# small evaluation results are worth versioning; datasets and checkpoints are not
+!artifacts/eval/
+artifacts/eval/*
+!artifacts/eval/*.json
 
-# documentation (local only)
-docs/
+# secrets (never commit; copy .env.example to .env)
+.env.*
+!.env.example
+kaggle.json
+*.pem
+
+# node / web
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+apps/web/playwright-report/
+apps/web/test-results/
+coverage/
