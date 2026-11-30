@@ -26,6 +26,9 @@ class SftDataset(Dataset):
     def __len__(self):
         return len(self.rows)
 
+    def rows_slice(self, start, stop):
+        return [self[i] for i in range(start, min(stop, len(self)))]
+
     def __getitem__(self, idx):
         row = self.rows[idx]
         return torch.tensor(row["input_ids"]), torch.tensor(row["labels"]), row["task"]

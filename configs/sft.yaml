@@ -74,6 +74,7 @@ train:
   out_dir: artifacts/runs/sft
   epochs: 1
   batch_size: 8
+  grad_accum_steps: 1         # effective batch = batch_size * grad_accum_steps
   lr: 5.0e-5
   min_lr: 5.0e-6
   warmup_ratio: 0.05
@@ -82,6 +83,11 @@ train:
   beta2: 0.95
   grad_clip: 1.0
   eval_every: 50
-  log_every: 10
+  log_every: 10                 # train loss is written to metrics.jsonl every N steps
+  checkpoint_every_steps: 200   # also every checkpoint_every_minutes, at the end and on a time limit
+  checkpoint_every_minutes: 10
+  upload_every_minutes: 20
+  max_minutes: 660              # stop (after saving) before the Kaggle session limit; rerun to resume
+  hf_runs_repo: Sarthakhq/sarthllm-sft-runs   # private Hub repo for resume; needs HF_TOKEN in env; null = off
   seed: 2104
   max_steps: null
