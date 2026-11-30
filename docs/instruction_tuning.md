@@ -1,8 +1,13 @@
 # Instruction fine-tuning: SarthLLM Editor
 
-Status: the complete pipeline is implemented and smoke-tested. The scaled 100k-example run is
-pending GPU time. Smoke-test numbers are not quality results and are deliberately kept out of the
-results table below.
+Status: **results pending.** The complete pipeline is implemented and smoke-tested (a 2-step run on
+120 / 20 / 40 examples). The scaled 100k-example fine-tuning will run on a free Kaggle T4 (see
+section 5a) and has not been run yet. Smoke-test numbers are not quality results and are deliberately
+kept out of the results table below.
+
+Decisions behind this design: [ADR-0011](adr/0011-sft-text-cleanup-editor.md) (the task and data) and
+[ADR-0012](adr/0012-sft-prompt-format-and-loss-mask.md) (prompt, loss mask, warm start). Terms are
+defined in [`GLOSSARY.md`](../GLOSSARY.md).
 
 ## 1. Goal and scope
 
@@ -75,6 +80,27 @@ All training pairs are generated from text the base model's pipeline already has
 
 The SFT loop reuses the pretraining optimizer and warmup/cosine schedule. It differs in the dataset, the response-only loss mask, the warm start and a simple best-validation checkpoint. Full-run Hub sync and resume can reuse the pretraining helpers when the scaled run is launched.
 
+## 5a. Running it on Kaggle
+
+The scaled run needs one free T4 for roughly 1 to 1.5 hours and follows the same pattern as
+pretraining ([ADR-0013](adr/0013-thin-notebook-pinned-tag.md)):
+
+1. Put `HF_TOKEN` in Kaggle Secrets (never in a notebook cell). Credentials are documented in
+   [`SECURITY.md`](../SECURITY.md).
+2. The notebook clones the repository at a pinned tag and installs it.
+3. It pulls the pretrained weights (`best.pt`) from the runs repo. Source windows for data generation
+   come from the tokenized shards, pulled from the private dataset repo.
+4. It builds the data and trains:
+   ```bash
+   python -m sarthllm.sft.build_data --config configs/sft.yaml
+   python -m sarthllm.sft.train --config configs/sft.yaml
+   ```
+5. It evaluates and saves the results JSON and the best SFT checkpoint to the Hub.
+
+The step-by-step procedure, including how to launch from your machine with the Kaggle API
+(`KAGGLE_USERNAME`, `KAGGLE_KEY`), is in the Kaggle runbook, [`runbooks/kaggle.md`](runbooks/kaggle.md)
+(maintained alongside the Kaggle scripts; index in [`runbooks/README.md`](runbooks/README.md)).
+
 ## 6. Evaluation
 
 Decoding is greedy (temperature 0), stopping at `<|endoftext|>`, with a maximum length of 1.3 x input length + 20 tokens.
@@ -118,6 +144,7 @@ scripts/evaluate_sft.py     runs all metrics and baselines, writes JSON (done)
 
 ## 9. Release checklist
 
+- [ ] Scaled run completed on Kaggle (section 5a)
 - [ ] Evaluation results JSON and a few before/after examples saved
 - [ ] `sarthllm-instruct` weights pushed to the Hugging Face Hub with a model card (tasks, prompt format, metrics, limits)
 - [ ] SFT dataset pushed to a private dataset repo, then made public if the base data license allows it

@@ -1,67 +1,83 @@
 # SarthLLM
 
-A 124-million-parameter GPT-2-style language model built from scratch in PyTorch, trained on
-FineWeb-Edu with a single free Kaggle T4, plus standard evaluation, an instruction-tuning path
-for text cleanup, and a dashboard frontend.
+[![CI](https://github.com/Sarthak-builds/sarthLLM/actions/workflows/ci.yml/badge.svg)](https://github.com/Sarthak-builds/sarthLLM/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)
+![Node](https://img.shields.io/badge/node-22%2B-5fa04e)
+![Parameters](https://img.shields.io/badge/parameters-124%2C439%2C808-818cf8)
+![Base model](https://img.shields.io/badge/base%20model-run--001%20complete-5eead4)
 
-SarthLLM is deliberately small and inspectable: every stage — tokenization, sharding, the dataset,
-attention, the training loop, checkpoint/resume, evaluation, and the SFT pipeline — lives in this
-repository.
-
-![status](https://img.shields.io/badge/base%20model-run--001%20complete-5eead4)
-![parameters](https://img.shields.io/badge/parameters-124%2C439%2C808-818cf8)
-![tests](https://img.shields.io/badge/tests-29%20passing-34d399)
+SarthLLM is a 124-million-parameter GPT-2-style language model built from scratch in PyTorch and
+pretrained on 495M tokens of FineWeb-Edu on a single free Kaggle T4. Every stage lives in this
+repository and is explained: tokenization and sharding, the model, a resumable fp16 training loop,
+standard evaluation, an instruction-tuning pipeline for a text-cleanup editor, and an interactive
+architecture website. It is deliberately small and inspectable, and honest about what a 124M model
+can and cannot do.
 
 ## Results at a glance
 
 | Metric | Value |
 |---|---|
 | Parameters | 124,439,808 (12 layers, 12 heads, 768 dims, 1,024 context) |
-| Training tokens | 494,927,872 (1,888 optimizer steps, one pass) |
+| Data | FineWeb-Edu `sample-10BT`: 1,003,832,771 tokens in 10 `uint16` shards; 500M-token budget |
+| Training | 1,888 steps x 262,144 tokens = 494,927,872 tokens, one pass |
 | Final train loss | 3.901 |
-| Final test loss | **3.852** (in-run eval, 20 batches) |
-| Perplexity | **47.1** (`exp(3.852)`) |
-| Held-out loss (standalone eval) | 3.891 on 200 test windows |
-| HellaSwag `acc` / `acc_norm` | **31.0% / 31.2%** ± 2.1 on 500 examples (random = 25%) |
-| Throughput | ~9,451 tokens/s on a T4 |
-| Training time / compute | ~14.5 hours over 2 sessions, one Tesla T4 (16 GB) |
+| Final test loss (in-run, 20 batches) | **3.852** (perplexity 47.1) |
+| Held-out loss (standalone, 200 test windows) | 3.891, perplexity **48.9** |
+| HellaSwag `acc` / `acc_norm` | **31.0% / 31.2%**, standard error 2.1 points, 500 examples (random = 25%) |
+| Throughput / hardware | about 9,451 tokens/s, one Tesla T4 (16 GB), about 14.5 hours over 2 sessions |
+| Instruction-tuned Editor | **pending** (only a 2-step smoke run exists; no quality numbers yet) |
+
+Standalone numbers were measured on a CPU-sized subset (200 of 4,882 test windows, 500 of 10,042
+HellaSwag examples) and are labelled as such. Source: `artifacts/eval/base_results.json`.
 
 The model learned English structure and style, not reliable facts. Greedy decoding loops; sampled
-output is grammatical and topical but can be confidently wrong. That is expected for a 124M model
-trained on ~0.5B tokens (about 4 tokens per parameter).
+output is grammatical and topical but can be confidently wrong. That is expected at about 4 tokens
+per parameter.
 
-## What is in the repo
+## Architecture
 
-| Area | Status | What it does |
-|---|---|---|
-| Data pipeline | Done | Downloads FineWeb-Edu parquet, tokenizes with GPT-2 BPE, writes resumable `uint16` shards + `meta.json` |
-| Model | Done | GPT-2 small architecture: pre-norm blocks, fused causal SDPA, GELU FFN, tied embeddings |
-| Pretraining | Done | fp16 autocast, gradient accumulation, AdamW, warmup + cosine, clipping, evaluation, sampling |
-| Reliability | Done | Atomic newest-two checkpoints, best model, corrupt-file fallback, HF Hub sync, time limits |
-| Evaluation | Done | Held-out loss/perplexity and HellaSwag (official validation split), saved as JSON |
-| SFT pipeline | Implemented + smoke-tested | Seeded corruption, prompt/loss mask, warm-start trainer, CER/EM/over-edit metrics, evaluator |
-| Frontend | Done | Dependency-free dashboard with architecture, charts, results, samples, docs, and live playground |
-| Tests | Done | 29 pytest tests covering model, data, checkpoints, tokenizer, SFT formatting/noise/metrics |
-| Scaled SFT run | Next | The full 100k-example run needs GPU time |
-| Release/CLI/Docker | Next | Public model card, `sarthllm clean` CLI, container image, `run-001` tag |
+```mermaid
+flowchart LR
+  FW["FineWeb-Edu<br/>parquet"] --> SH[("uint16 shards<br/>+ meta.json")]
+  SH -->|push| HFD[("HF dataset repo")]
+  HFD -->|pull| TR["Pretrain on Kaggle T4<br/>fp16, AdamW"]
+  TR --> CK[("Checkpoints<br/>+ best.pt")]
+  CK <-->|resume| HFR[("HF runs repo")]
+  CK --> EV["Evaluate<br/>loss, HellaSwag, samples"]
+  CK -->|"warm start"| SFT["SFT: text-cleanup Editor"]
+  EV --> SD["build_site_data.py"]
+  SD --> WEB["apps/web<br/>architecture site"]
+  CK --> SRV["serve_frontend.py"]
+  SRV -.->|playground| WEB
+```
+
+More detail: [`docs/architecture.md`](docs/architecture.md), and the interactive version in the web
+app (`/architecture`, `/architecture/model`).
 
 ## Quickstart
 
-```bash
-uv sync --extra dev
+Python 3.10+ with [`uv`](https://docs.astral.sh/uv/), and Node 22+ for the website.
 
-# tests + lint
+```bash
+# Python: install, test, lint
+uv sync --extra dev
 uv run pytest -q
 uv run ruff check src scripts tests
 
-# frontend (reads artifacts, exposes a live generation endpoint)
-uv run python scripts/build_site_data.py
+# Web: install and run the site
+npm install
+uv run python scripts/build_site_data.py     # artifacts + configs -> apps/web/src/data/project.json
+npm run web:dev                              # http://localhost:5173
+
+# Optional: local server for the live playground (needs weights, see below)
 uv run python scripts/serve_frontend.py
-# open http://127.0.0.1:8000
 ```
 
-The dashboard works as static HTML too, but the playground needs the local server. The server loads
-`artifacts/runs/pretrain/best.pt` if present and otherwise falls back to the Hub weights.
+The web app is a static site driven by `project.json`; only the playground needs the local server.
+It loads `artifacts/runs/pretrain/best.pt` if present, otherwise it falls back to the Hub weights
+(which needs an `HF_TOKEN` with access to the private runs repo).
+
+Other web commands: `npm run web:build`, `web:test`, `web:lint`, `web:typecheck`, `web:e2e`.
 
 ### Data
 
@@ -72,7 +88,10 @@ uv run python scripts/check_raw.py
 uv run python scripts/check_loader.py
 ```
 
-### Train (GPU machine with `HF_TOKEN`)
+### Train
+
+Pretraining needs a GPU and an `HF_TOKEN` (set in `.env` or the environment; see
+[`SECURITY.md`](SECURITY.md)).
 
 ```bash
 python -m sarthllm.train.pretrain --config configs/train.yaml
@@ -80,8 +99,14 @@ python -m sarthllm.train.pretrain --config configs/train.yaml
 python -m sarthllm.train.pretrain --config configs/train.yaml --set max_steps=20 micro_batch_size=2
 ```
 
-Training resumes automatically from the newest checkpoint in `out_dir` / the Hub runs repo and stops
-cleanly at `max_runtime_minutes` so a new Kaggle session can continue.
+Training resumes automatically from the newest checkpoint in `out_dir` or the Hub runs repo and
+stops cleanly at `max_runtime_minutes` so a new session can continue
+([ADR-0009](docs/adr/0009-checkpoints-hub-sync-and-resume.md)).
+
+**Training on Kaggle:** the free-GPU workflow (pretraining and SFT, launched from a thin notebook at
+a pinned tag) is described in the [Kaggle runbook](docs/runbooks/kaggle.md) and
+[ADR-0013](docs/adr/0013-thin-notebook-pinned-tag.md). Required variables are `HF_TOKEN`,
+`KAGGLE_USERNAME` and `KAGGLE_KEY`; copy `.env.example` to `.env` and fill them in locally.
 
 ### Evaluate and sample
 
@@ -92,13 +117,10 @@ uv run python scripts/sample.py --weights artifacts/runs/pretrain/best.pt \
   --output artifacts/eval/samples.json
 ```
 
-`evaluate.py` uses the standard definitions: held-out next-token cross-entropy, perplexity, and the
-official HellaSwag validation split with `acc` and length-normalised `acc_norm` plus standard error.
-The numbers in this README were measured on a CPU-sized subset; the full split is 4,882 windows and
-10,042 HellaSwag examples. Rerun with `--test-windows 0 --hellaswag-limit 0` on a GPU for the full
-benchmark. The subset is labelled in the results JSON and on the dashboard.
+For the full benchmark (4,882 windows, 10,042 HellaSwag examples) pass `--test-windows 0
+--hellaswag-limit 0` on a GPU. See [`docs/evaluation_review.md`](docs/evaluation_review.md).
 
-### Instruction tuning (SarthLLM Editor)
+### Instruction tuning (the "Editor")
 
 ```bash
 uv run python -m sarthllm.sft.build_data --config configs/sft.yaml
@@ -106,75 +128,67 @@ uv run python -m sarthllm.sft.train --config configs/sft.yaml
 uv run python scripts/evaluate_sft.py --limit 50
 ```
 
-The SFT task is multi-task text cleanup: punctuation, typos, spacing, combined noise, and identity
-examples (to prevent over-editing). Loss is computed on response tokens only. The complete pipeline
-has been smoke-tested end to end on a tiny dataset; a real instruction-tuned release needs the
-documented GPU run. Smoke-test numbers are intentionally not presented as quality results.
+The task is multi-task text cleanup: punctuation, typos, spacing, combined noise, and identity
+examples that teach the model not to over-edit. Loss is computed on response tokens only. The
+pipeline is implemented and smoke-tested; **quality results are pending** the scaled run on Kaggle.
+Design: [`docs/instruction_tuning.md`](docs/instruction_tuning.md).
 
 ## Project layout
 
 ```
-configs/                  data, pretraining and SFT settings (single source of truth)
-frontend/                 static dashboard + data/project.json (generated)
-scripts/                  evaluate, sample, serve, build_site_data, checks
-src/sarthllm/
-  data/                   tokenizer, shards, dataset, download/build pipeline
-  model/                  config, layers, attention, transformer, llm, generate, load
-  train/                  loss, optimizer, checkpoints, Hub sync, pretrain loop
-  eval/                   HellaSwag
-  sft/                    noise, prompt format, data builder, dataset, trainer, metrics
- tests/                   pytest suite with tiny synthetic shards
-docs/                     architecture, design, metadata/results, SFT plan, evaluation review
-artifacts/                local data, runs, and eval outputs (gitignored)
+configs/        data, pretraining and SFT settings (single source of truth)
+src/sarthllm/   the Python package: data, model, train, eval, sft
+scripts/        standalone commands: evaluate, sample, serve, build_site_data, checks
+tests/          pytest suite using tiny synthetic shards
+apps/web/       Vite + React + TypeScript + Tailwind v4 + shadcn architecture site
+docs/           architecture, ADRs, runbooks, results, SFT design
+artifacts/      generated data, runs and eval outputs (gitignored except eval JSON)
+.claude/skills/ project agent skills
 ```
 
-## Evaluation review
+The annotated tree is in [`docs/project-structure.md`](docs/project-structure.md).
 
-Full write-up: [`docs/evaluation_review.md`](docs/evaluation_review.md).
+## Documentation
 
-- **Loss is healthy and honest.** Training and held-out loss differ by ~0.05 (noise), so there is no
-  overfitting signal in a single pass over fresh tokens. Perplexity ~47 means the model is choosing
-  among roughly 47 plausible next tokens rather than 50,257.
-- **HellaSwag is above chance.** 31.2% `acc_norm` with ±2.1 standard error beats the 25% random
-  baseline, which confirms the model learned common-sense continuation beyond simple fluency. It is
-  still far below modern models, as expected at this scale.
-- **Qualitative review matters.** The samples show the real limitation: fluent, well-formed, and
-  factually unreliable. That is why the project pivots to a narrow cleanup task for SFT.
-- **The evaluation code is reproducible.** The same seed rebuilds the exact split, and HellaSwag is
-  fetched from the official `Rowan/hellaswag` validation parquet rather than a re-hosted copy.
+| Start here | |
+|---|---|
+| [`docs/README.md`](docs/README.md) | Documentation index |
+| [`docs/architecture.md`](docs/architecture.md) | System diagram and how each part works |
+| [`docs/adr/`](docs/adr/README.md) | Why it is built this way: 16 decision records |
+| [`GLOSSARY.md`](GLOSSARY.md) | The project's vocabulary |
+| [`docs/metadata.md`](docs/metadata.md) | Settings, logs and results of run-001 |
+| [`docs/evaluation_review.md`](docs/evaluation_review.md) | Critical review of the evaluation |
+| [`docs/instruction_tuning.md`](docs/instruction_tuning.md) | SFT design (results pending) |
+| [`docs/runbooks/`](docs/runbooks/README.md) | Operational procedures, including Kaggle |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md) | Workflow and secrets policy |
 
-## Frontend
+## Live artifacts
 
-The dashboard is deliberately dependency-free: plain HTML, CSS, JavaScript and hand-drawn SVG charts.
-It renders:
+- Source code: [Sarthak-builds/sarthLLM](https://github.com/Sarthak-builds/sarthLLM)
+- Checkpoints, `best.pt` and `metrics.jsonl`: [Sarthakhq/sarthllm-runs](https://huggingface.co/Sarthakhq/sarthllm-runs) (private)
+- Tokenized dataset: [Sarthakhq/sarthllm-fineweb-edu-1b](https://huggingface.co/datasets/Sarthakhq/sarthllm-fineweb-edu-1b) (private)
 
-- the project map and stage status;
-- the architecture, parameter budget, and data pipeline;
-- loss, learning-rate and throughput charts from `metrics.jsonl`;
-- standard evaluation results with sample sizes and error bars;
-- qualitative greedy/sampled generations;
-- the implemented SFT pipeline and its smoke-test status;
-- copy-ready reproduction commands;
-- a live playground backed by `POST /api/generate`.
-
-Rebuild its data after new runs or evaluations:
-
-```bash
-uv run python scripts/build_site_data.py
-```
+Both Hugging Face repositories are private for now, so those links need access. The dataset can be
+rebuilt from public FineWeb-Edu with the data commands above. A public model card and release are
+planned.
 
 ## Known limits
 
-- ~4 tokens per parameter is below the ~20 compute-optimal point; more data would help more than
-  more epochs.
-- 1,024-token context, English only.
+- About 4 tokens per parameter is well below the roughly 20 that scaling studies suggest as
+  compute-optimal; more data would help more than more epochs.
+- 1,024-token context, English only, learned absolute positions.
 - No KV cache yet, so generation is slow on CPU.
-- Facts are unreliable; use the base model for structure/style, not knowledge.
+- Facts are unreliable. Use the base model for structure and style, not knowledge.
+- Standalone evaluation numbers come from CPU-sized subsets (standard error about 2 points on
+  HellaSwag).
+- The instruction-tuned Editor has **no quality results yet**; synthetic corruption may not match real
+  messy text.
 - The base model is a v1. A Llama-style v2 (RMSNorm, RoPE, GQA, SwiGLU) is planned on the same data
-  for a fair comparison.
+  for a fair comparison ([ADR-0015](docs/adr/0015-deferred-and-rejected-ideas.md)).
+- The playground needs a local server and weights; there is no hosted demo.
 
 ## Data and license
 
-Source: [FineWeb-Edu](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu) (`sample-10BT`),
-license ODC-By 1.0. Tokenized shards and checkpoints are stored in private Hugging Face repos; see
-`configs/*.yaml` and `docs/` for the exact settings.
+Data source: [FineWeb-Edu](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu)
+(`sample-10BT`), released under ODC-By 1.0. This repository does not yet include a license file for
+its own code; the licensing of the code is an open question for the maintainer.
