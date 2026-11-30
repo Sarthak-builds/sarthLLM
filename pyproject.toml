@@ -19,14 +19,36 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "pre-commit"]
+dev = ["pytest", "pytest-cov", "ruff", "pre-commit"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.ruff]
 line-length = 100
+target-version = "py310"
+extend-exclude = ["apps", "artifacts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+# E501: long lines are left to the formatter; B905: zip(strict=) not adopted yet.
+ignore = ["E501", "B905"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["sarthllm"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+    "slow: long-running tests (deselect with -m 'not slow')",
+    "gpu: tests that require a CUDA device",
+]
+
+[tool.coverage.run]
+source = ["src/sarthllm"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
