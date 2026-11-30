@@ -1,0 +1,25 @@
+.workflow-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: var(--border);
+  --xy-edge-stroke-selected: var(--primary);
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-background-color-hover: var(--muted);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+  --xy-attribution-background-color: transparent;
+}
+.workflow-flow .react-flow__edge-path {
+  stroke: var(--muted-foreground);
+  stroke-width: 1.5;
+}
+.workflow-flow .workflow-edge-active .react-flow__edge-path,
+.workflow-flow .workflow-edge-done .react-flow__edge-path {
+  stroke: var(--primary);
+  stroke-width: 2.5;
+}
+.workflow-flow .workflow-edge-done .react-flow__edge-path {
+  opacity: 0.55;
+}
+.workflow-flow .react-flow__attribution {
+  display: none;
+}
