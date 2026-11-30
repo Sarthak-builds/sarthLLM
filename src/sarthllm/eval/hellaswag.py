@@ -61,11 +61,24 @@ def score_endings(model, example, device):
 
 
 def evaluate_hellaswag(model, examples, device):
-    correct, correct_norm = 0, 0
+    """Three scorings per example (random guessing = 25%):
+
+    acc             - highest total log-likelihood of the ending
+    acc_norm_token  - highest per-token mean log-likelihood (this repo's original "acc_norm")
+    acc_norm_bytes  - total log-likelihood / UTF-8 bytes of the ending: the standard lm-eval
+                      style acc_norm, comparable with published numbers
+    "acc_norm" is kept as an alias of acc_norm_token so old results files stay comparable.
+    """
+    correct = correct_token = correct_bytes = 0
     for example in examples:
         total_scores, mean_scores = score_endings(model, example, device)
+        byte_lengths = [len((" " + ending).encode("utf-8")) for ending in example["endings"]]
+        byte_scores = [total / length for total, length in zip(total_scores, byte_lengths)]
         label = int(example["label"])
         correct += int(max(range(4), key=total_scores.__getitem__) == label)
-        correct_norm += int(max(range(4), key=mean_scores.__getitem__) == label)
+        correct_token += int(max(range(4), key=mean_scores.__getitem__) == label)
+        correct_bytes += int(max(range(4), key=byte_scores.__getitem__) == label)
     n = len(examples)
-    return {"acc": correct / n, "acc_norm": correct_norm / n, "n_examples": n}
+    return {"acc": correct / n, "acc_norm": correct_token / n,
+            "acc_norm_token": correct_token / n, "acc_norm_bytes": correct_bytes / n,
+            "n_examples": n}

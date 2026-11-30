@@ -25,4 +25,11 @@ class TransformerBlock(nn.Module):
         )
 
     def forward(self, hidden_states):
-        return self.layers(hidden_states)    
+        return self.layers(hidden_states)
+
+    def forward_cached(self, hidden_states, past_kv=None):
+        """Same maths and parameters as forward, but threads the attention K/V cache through."""
+        attn_norm, attn, attn_drop = self.layers[0].sublayer
+        attn_out, present = attn(attn_norm(hidden_states), past_kv=past_kv, use_cache=True)
+        hidden_states = hidden_states + attn_drop(attn_out)
+        return self.layers[1](hidden_states), present
