@@ -35,7 +35,7 @@ def load_hf_token():
         os.environ["HF_TOKEN"] = UserSecretsClient().get_secret("HF_TOKEN")
     except Exception as error:  # noqa: BLE001
         if not os.environ.get("HF_TOKEN"):
-            raise SystemExit(f"HF_TOKEN missing: add it under Add-ons -> Secrets ({type(error).__name__})")
+            raise SystemExit(f"HF_TOKEN missing: add it under Add-ons -> Secrets ({type(error).__name__})") from error
 
 
 def install():
