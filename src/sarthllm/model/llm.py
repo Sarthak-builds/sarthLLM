@@ -24,18 +24,29 @@ class SarthLLM(nn.Module):
 
         self.out_head.weight = self.tok_emb.weight
 
-    def forward(self, input_ids):
+    def forward(self, input_ids, past_kv=None, use_cache=False):
         # input_ids: [batch_size, num_tokens] -> logits: [batch_size, num_tokens, vocab_size]
+        # With use_cache the result is (logits, present_kv), one (keys, values) pair per layer;
+        # pass present_kv back as past_kv together with only the new tokens.
         _, num_tokens = input_ids.shape
-        if num_tokens > self.context_length:
-            raise ValueError(f"got {num_tokens} tokens, max is {self.context_length}")
+        past_len = 0 if past_kv is None else past_kv[0][0].shape[2]
+        if past_len + num_tokens > self.context_length:
+            raise ValueError(f"got {past_len + num_tokens} tokens, max is {self.context_length}")
 
-        token_embeds = self.tok_emb(input_ids) 
-        positions = torch.arange(num_tokens, device=input_ids.device)
-        position_embeds = self.pos_emb(positions) 
+        token_embeds = self.tok_emb(input_ids)
+        positions = torch.arange(past_len, past_len + num_tokens, device=input_ids.device)
+        position_embeds = self.pos_emb(positions)
 
         hidden_states = self.drop_emb(token_embeds + position_embeds)
-        hidden_states = self.trf_blocks(hidden_states)
+        present = []
+        if use_cache or past_kv is not None:
+            for index, block in enumerate(self.trf_blocks):
+                hidden_states, layer_kv = block.forward_cached(
+                    hidden_states, None if past_kv is None else past_kv[index]
+                )
+                present.append(layer_kv)
+        else:
+            hidden_states = self.trf_blocks(hidden_states)
         hidden_states = self.final_norm(hidden_states)
         logits = self.out_head(hidden_states)
-        return logits
+        return (logits, present) if use_cache else logits
