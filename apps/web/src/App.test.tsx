@@ -15,12 +15,12 @@ describe('App', () => {
     }
   })
 
-  it('renders the overview heading', () => {
+  it('renders the overview page heading', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <App />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('heading', { name: 'Overview' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'SarthLLM' })).toBeInTheDocument()
   })
 })
