@@ -222,7 +222,7 @@ def main():
             "has_samples": bool(samples),
         },
     }
-    out = ROOT / "frontend" / "data" / "project.json"
+    out = ROOT / "apps" / "web" / "src" / "data" / "project.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(frontend_data, indent=2)
     out.write_text(payload)

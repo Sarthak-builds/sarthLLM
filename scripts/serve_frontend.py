@@ -14,7 +14,8 @@ from sarthllm.model.generate import generate
 from sarthllm.model.llm import SarthLLM
 
 ROOT = Path(__file__).resolve().parents[1]
-FRONTEND = ROOT / "frontend"
+FRONTEND = ROOT / "apps" / "web" / "dist"
+PROJECT_JSON = ROOT / "apps" / "web" / "src" / "data" / "project.json"
 STATE = {}
 
 
@@ -45,12 +46,16 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.startswith("/api/project"):
-            payload = (FRONTEND / "data" / "project.json").read_bytes()
+            payload = PROJECT_JSON.read_bytes()
             self._json(payload)
             return
         if self.path.startswith("/api/health"):
             self._json(json.dumps({"ok": True, "model_loaded": "model" in STATE}).encode())
             return
+        # SPA fallback: unknown non-asset paths serve index.html for client-side routing.
+        target = FRONTEND / self.path.split("?")[0].lstrip("/")
+        if not target.exists() and "." not in target.name:
+            self.path = "/index.html"
         super().do_GET()
 
     def do_POST(self):

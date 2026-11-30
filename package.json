@@ -1,0 +1,14 @@
+{
+  "name": "sarthllm-monorepo",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "web:dev": "npm run dev -w web",
+    "web:build": "npm run build -w web",
+    "web:test": "npm run test -w web",
+    "web:lint": "npm run lint -w web",
+    "web:typecheck": "npm run typecheck -w web",
+    "web:e2e": "npm run e2e -w web"
+  },
+  "engines": { "node": ">=22" }
+}
