@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.bin binary
+*.pt binary
+*.pth binary
+*.safetensors binary
+*.parquet binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
