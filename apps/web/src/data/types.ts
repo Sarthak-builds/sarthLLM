@@ -42,6 +42,7 @@ export interface ProjectData {
   evaluation: {
     base: Record<string, unknown>
     sft_smoke: Record<string, unknown>
+    sft_final?: Record<string, unknown>
     standard: unknown[]
     caveat: string
   }
@@ -52,6 +53,11 @@ export interface ProjectData {
   sft: {
     config: Record<string, unknown>; meta: Record<string, unknown>
     runs: SftRun[]; smoke: Record<string, unknown>
+    run?: {
+      steps: number; is_full: boolean; examples_seen?: number
+      first_val_loss?: number | null; final_val_loss?: number | null
+      best_val_loss?: number | null; best_step?: number | null; final_train_loss?: number
+    }
     tasks: { task: string; input: string; target: string }[]; status: string
   }
   generated_from: { metrics_records: number; has_eval: boolean; has_samples: boolean }

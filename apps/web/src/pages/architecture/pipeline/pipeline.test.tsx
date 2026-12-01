@@ -48,8 +48,9 @@ describe('buildSteps', () => {
     expect(JSON.stringify(steps)).not.toMatch(/NaN|undefined/)
   })
 
-  it('labels SFT fine-tuning as partial', () => {
-    expect(steps.find((s) => s.id === 'sft-train')!.status).toBe('partial')
+  it('marks SFT fine-tuning done only when a full run is recorded', () => {
+    const expected = project.sft.run?.is_full ? 'done' : 'partial'
+    expect(steps.find((s) => s.id === 'sft-train')!.status).toBe(expected)
   })
 })
 

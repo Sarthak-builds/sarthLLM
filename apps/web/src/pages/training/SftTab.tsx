@@ -13,22 +13,43 @@ export function SftTab() {
   const runs = sft.runs
   const train = (sft.config.train ?? {}) as Record<string, unknown>
   const hasChart = runs.length >= 2
+  const summary = sft.run
+  const isFull = !!summary?.is_full
+  // a full run has over a thousand log lines: the table shows evenly spaced points, plus the first, best and last
+  const shown = isFull
+    ? runs.filter((r, i) => i === 0 || i === runs.length - 1 || r.step === summary?.best_step || r.step % 1000 === 0)
+    : runs
 
   return (
     <div className="space-y-6">
-      <div role="status" className="rounded-lg border border-dashed bg-muted/40 p-4 text-sm">
-        <Badge variant="secondary" className="mb-2">Pending</Badge>
-        <p className="font-medium">Only a {runs.length}-step smoke run exists so far.</p>
-        <p className="mt-1 text-muted-foreground">
-          It proves the pipeline works end to end (data, loss mask, trainer, metrics) and is not a quality result.
-          The full Kaggle SFT run is still pending, so no instruction-tuning claims are made here.
-        </p>
-      </div>
+      {isFull && summary ? (
+        <div role="status" className="rounded-lg border bg-muted/40 p-4 text-sm">
+          <Badge variant="secondary" className="mb-2">Completed on Kaggle</Badge>
+          <p className="font-medium">
+            {summary.steps.toLocaleString()} steps, {summary.examples_seen?.toLocaleString()} examples, one epoch.
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            Validation loss fell from {summary.first_val_loss?.toFixed(2)} to {summary.final_val_loss?.toFixed(2)}.
+            The best checkpoint is step {summary.best_step} (val loss {summary.best_val_loss?.toFixed(3)}); the loss then stayed flat,
+            so the task format was learned early. Validation loss measures response tokens only, so check the Evaluation page for
+            whether the model actually beats copying the input.
+          </p>
+        </div>
+      ) : (
+        <div role="status" className="rounded-lg border border-dashed bg-muted/40 p-4 text-sm">
+          <Badge variant="secondary" className="mb-2">Pending</Badge>
+          <p className="font-medium">Only a {runs.length}-step smoke run exists so far.</p>
+          <p className="mt-1 text-muted-foreground">
+            It proves the pipeline works end to end (data, loss mask, trainer, metrics) and is not a quality result.
+            The full Kaggle SFT run is still pending, so no instruction-tuning claims are made here.
+          </p>
+        </div>
+      )}
 
       <Card>
         <CardHeader>
           <CardTitle>SFT runs</CardTitle>
-          <CardDescription>Logged points from the smoke run.</CardDescription>
+          <CardDescription>{isFull ? 'Evenly spaced points from the full run, plus the first, best and last.' : 'Logged points from the smoke run.'}</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -43,7 +64,7 @@ export function SftTab() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {runs.map((r) => (
+              {shown.map((r) => (
                 <TableRow key={r.step}>
                   <TableCell className="tabular-nums">{r.step}</TableCell>
                   <TableCell className="text-right tabular-nums">{r.train_loss.toFixed(3)}</TableCell>
@@ -60,16 +81,16 @@ export function SftTab() {
       {hasChart && (
         <MetricChart
           testId="chart-sft"
-          title="SFT loss (smoke run)"
-          description={`Only ${runs.length} points, so this shows plumbing, not a trend.`}
+          title={isFull ? 'SFT loss' : 'SFT loss (smoke run)'}
+          description={isFull ? 'Training loss is logged every 10 steps and validation loss every 50.' : `Only ${runs.length} points, so this shows plumbing, not a trend.`}
           data={runs.map((r) => ({ step: r.step, train: r.train_loss, val: r.val_loss }))}
           series={[
-            { key: 'train', label: 'Train loss', color: 'var(--foreground)', dots: true },
-            { key: 'val', label: 'Val loss', color: 'var(--chart-2)', dots: true },
+            { key: 'train', label: 'Train loss', color: 'var(--foreground)', dots: !isFull },
+            { key: 'val', label: 'Val loss', color: 'var(--chart-2)', dots: !isFull },
           ]}
           yLabel="Loss"
           yFormat={(v) => v.toFixed(2)}
-          summary={`SFT smoke run: train loss ${runs[0].train_loss.toFixed(2)} to ${runs[runs.length - 1].train_loss.toFixed(2)} over ${runs.length} steps.`}
+          summary={`SFT ${isFull ? 'run' : 'smoke run'}: train loss ${runs[0].train_loss.toFixed(2)} to ${runs[runs.length - 1].train_loss.toFixed(2)} over ${runs.length} steps.`}
         />
       )}
 

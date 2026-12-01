@@ -12,12 +12,14 @@ const config = {
 } satisfies ChartConfig
 
 export function SftTab({ evaluation }: { evaluation: ProjectData['evaluation'] | undefined }) {
-  const smoke = evaluation?.sft_smoke
+  const final = evaluation?.sft_final
+  const hasFinal = !!final && Object.keys(final).length > 0
+  const smoke = hasFinal ? final : evaluation?.sft_smoke
   const model = asScores(smoke?.model)
   const copy = asScores(smoke?.baseline_copy)
   const rule = asScores(smoke?.baseline_rule)
   if (!model && !copy && !rule) {
-    return <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">No SFT smoke evaluation has been recorded yet.</p>
+    return <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">No SFT evaluation has been recorded yet.</p>
   }
   const n = num(smoke?.n) ?? model?.n
   const rows = SFT_METRICS.map((m) => ({
@@ -32,17 +34,20 @@ export function SftTab({ evaluation }: { evaluation: ProjectData['evaluation'] |
   const verdict =
     model?.cer !== undefined && copy?.cer !== undefined
       ? model.cer > copy.cer
-        ? 'The smoke model currently scores worse than simply copying the input (higher CER).'
-        : 'The smoke model scores at least as well as copying the input on CER.'
+        ? `The ${hasFinal ? 'SFT model' : 'smoke model'} currently scores worse than simply copying the input (higher CER).`
+        : `The ${hasFinal ? 'SFT model' : 'smoke model'} scores at least as well as copying the input on CER.`
       : ''
   const summary = rows.map((r) => `${r.label}: model ${fmt(r.model)}, copy ${fmt(r.copy)}, rule ${fmt(r.rule)}`).join('; ')
 
   return (
     <div className="space-y-6">
       <div role="note" className="rounded-lg border bg-muted/50 p-4 text-sm">
-        <p className="font-medium">Smoke evaluation only{n ? ` (n=${n})` : ''}</p>
+        <p className="font-medium">{hasFinal ? 'Small-sample evaluation' : 'Smoke evaluation only'}{n ? ` (n=${n})` : ''}</p>
         <p className="mt-1 text-muted-foreground">
-          This is a pipeline check on {n ?? 'a few'} examples, not a full evaluation. {verdict} The full evaluation after the Kaggle SFT run is pending.
+          {hasFinal
+            ? `Scores the trained Kaggle SFT checkpoint on ${n ?? 'a few'} held-out test examples. The sample is small, so treat differences as indicative, not precise. `
+            : `This is a pipeline check on ${n ?? 'a few'} examples, not a full evaluation. `}
+          {verdict}{hasFinal ? '' : ' The full evaluation after the Kaggle SFT run is pending.'}
         </p>
       </div>
       <Card>

@@ -27,6 +27,6 @@ describe('DataPage', () => {
     expect(screen.getByText('shard_000.bin', { selector: 'td' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: 'SFT data' }))
     expect(await screen.findByText('Prompt template')).toBeInTheDocument()
-    expect(screen.getByText(/smoke-test sized/)).toBeInTheDocument()
+    expect(screen.getByText(/smoke-test sized|match the config targets/)).toBeInTheDocument()
   })
 })

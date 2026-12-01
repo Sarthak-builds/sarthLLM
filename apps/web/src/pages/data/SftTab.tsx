@@ -141,9 +141,10 @@ function Sizes() {
   const { sft } = useProject()
   const planned = (sft.config.sizes ?? {}) as Record<string, number>
   const counts = (sft.meta.counts ?? {}) as Record<string, number>
-  const isSmoke = (counts.train ?? 0) < (planned.train ?? 0)
+  const trainCount = Math.max(counts.train ?? 0, sft.run?.examples_seen ?? 0)
+  const isSmoke = trainCount < (planned.train ?? 0)
   const rows = [
-    { label: 'Train', actual: counts.train ?? 0, planned: planned.train ?? 0 },
+    { label: 'Train', actual: trainCount, planned: planned.train ?? 0 },
     { label: 'Validation', actual: counts.val ?? 0, planned: planned.val ?? 0 },
     { label: 'Test', actual: counts.test ?? 0, planned: (planned.test_per_task ?? 0) * 4 + (planned.test_identity ?? 0) },
   ]

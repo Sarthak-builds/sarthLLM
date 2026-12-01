@@ -27,6 +27,10 @@ export function buildSteps(p: ProjectData): WorkflowStep[] {
   const mix = rec(sc.mix)
   const sftTrain = rec(sc.train)
   const smokeCounts = rec(rec(p.sft.meta).counts)
+  const sftRun = p.sft.run
+  const sftFull = !!sftRun?.is_full
+  const finalEval = rec(p.evaluation.sft_final)
+  const sftEval = Object.keys(finalEval).length > 0 ? finalEval : rec(p.evaluation.sft_smoke)
   const accum = num(fin.grad_accumulation)
   const microBatch = num(tc.micro_batch_size)
   const shardTokens = d.shards.reduce((s, x) => s + x.tokens, 0)
@@ -254,7 +258,7 @@ export function buildSteps(p: ProjectData): WorkflowStep[] {
         numbers: [
           { label: 'Planned train / val examples', value: `${fmtInt(num(sizes.train))} / ${fmtInt(num(sizes.val))}` },
           { label: 'Task mix (punct/typo/space/combined/id)', value: [mix.punctuation, mix.typos, mix.spacing, mix.combined, mix.identity].map((x) => pct(x, 0)).join(' / ') },
-          { label: 'Smoke train examples', value: fmtInt(num(smokeCounts.train)) },
+          { label: sftFull ? 'Train examples seen' : 'Smoke train examples', value: fmtInt(sftFull ? (sftRun?.examples_seen ?? 0) : num(smokeCounts.train)) },
         ],
         files: ['src/sarthllm/sft/noise.py', 'src/sarthllm/sft/build_data.py', 'src/sarthllm/sft/format.py', 'src/sarthllm/sft/dataset.py', 'configs/sft.yaml'],
         configKeys: ['sizes', 'mix', 'noise', 'instructions', 'chunk_min_words', 'chunk_max_words'],
@@ -264,21 +268,26 @@ export function buildSteps(p: ProjectData): WorkflowStep[] {
     {
       id: 'sft-train',
       title: 'SFT fine-tune',
-      caption: 'Pipeline works; smoke run only',
+      caption: sftFull ? 'Trained on Kaggle; see Evaluation' : 'Pipeline works; smoke run only',
       lane: 'train',
-      status: 'partial',
+      status: sftFull ? 'done' : 'partial',
       explanation: {
-        what: `Warm-start from best.pt and fine-tune on the masked-loss pairs (lr ${String(sftTrain.lr)}, batch ${String(sftTrain.batch_size)}, ${String(sftTrain.epochs)} epoch). Honest status: only a ${fmtInt(num(smokeCounts.train))}-example, 2-step smoke run has been executed. It proves the code path end to end and is not a quality result.`,
+        what: sftFull
+          ? `Warm-start from best.pt and fine-tune on the masked-loss pairs (lr ${String(sftTrain.lr)}, batch ${String(sftTrain.batch_size)}, ${String(sftTrain.epochs)} epoch). The run completed on Kaggle: ${fmtInt(sftRun?.steps ?? 0)} steps, validation loss ${sftRun?.first_val_loss?.toFixed(2)} to ${sftRun?.best_val_loss?.toFixed(3)} at its best (step ${sftRun?.best_step}), then flat. Whether it beats copying the input is on the Evaluation page.`
+          : `Warm-start from best.pt and fine-tune on the masked-loss pairs (lr ${String(sftTrain.lr)}, batch ${String(sftTrain.batch_size)}, ${String(sftTrain.epochs)} epoch). Honest status: only a ${fmtInt(num(smokeCounts.train))}-example, 2-step smoke run has been executed. It proves the code path end to end and is not a quality result.`,
         why: 'Proving the data builder, trainer and evaluator on a tiny run first avoids burning GPU hours on a broken pipeline.',
         numbers: [
-          { label: 'Smoke steps recorded', value: String(p.sft.runs.length) },
-          { label: 'Smoke exact match', value: pct(rec(rec(p.evaluation.sft_smoke).model).exact_match, 0) },
-          { label: 'Copy-input baseline exact match', value: pct(rec(rec(p.evaluation.sft_smoke).baseline_copy).exact_match, 0) },
+          { label: sftFull ? 'Steps' : 'Smoke steps recorded', value: sftFull ? fmtInt(sftRun?.steps ?? 0) : String(p.sft.runs.length) },
+          ...(sftFull ? [{ label: 'Best val loss', value: sftRun?.best_val_loss?.toFixed(3) ?? '–' }] : []),
+          { label: sftFull ? 'SFT exact match' : 'Smoke exact match', value: pct(rec(sftEval.model).exact_match, 0) },
+          { label: 'Copy-input baseline exact match', value: pct(rec(sftEval.baseline_copy).exact_match, 0) },
           { label: 'Full run target', value: `${fmtInt(num(sizes.train))} examples` },
         ],
         files: ['src/sarthllm/sft/train.py', 'src/sarthllm/sft/metrics.py', 'scripts/evaluate_sft.py'],
         configKeys: ['base_weights', 'epochs', 'batch_size', 'lr', 'min_lr', 'warmup_ratio'],
-        tradeoff: 'The scaled run is waiting on GPU time, so no claim about fine-tuned quality is made on this site.',
+        tradeoff: sftFull
+          ? 'Validation loss flattened after a few hundred steps, so 100,000 examples was more than this task needed.'
+          : 'The scaled run is waiting on GPU time, so no claim about fine-tuned quality is made on this site.',
       },
     },
     {

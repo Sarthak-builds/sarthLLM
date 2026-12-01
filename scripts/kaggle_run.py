@@ -18,7 +18,7 @@ PLACEHOLDER_USER = "<KAGGLE_USERNAME>"
 # kernel output files (relative to artifacts/) that `pull` copies into the repo
 PULL_PATTERNS = {
     "pretrain": ["runs/pretrain/metrics.jsonl", "runs/pretrain/best.pt"],
-    "sft": ["runs/sft/metrics.jsonl", "runs/sft/best.pt", "sft/*.jsonl"],
+    "sft": ["runs/sft/metrics.jsonl", "runs/sft/best.pt", "sft/*.jsonl", "sft/meta.json"],
     "eval": ["eval/*.json"],
 }
 

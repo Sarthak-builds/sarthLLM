@@ -12,10 +12,10 @@ describe('EvaluationPage', () => {
     expect(screen.getByText('48.9')).toBeInTheDocument()
   })
 
-  it('switches to SFT tab and shows the smoke banner', async () => {
+  it('switches to SFT tab and shows the evaluation banner', async () => {
     render(<EvaluationPage />)
     await userEvent.click(screen.getByRole('tab', { name: 'SFT editor' }))
-    expect(await screen.findByText(/Smoke evaluation only/)).toBeInTheDocument()
+    expect(await screen.findByText(/Smoke evaluation only|Small-sample evaluation/)).toBeInTheDocument()
   })
 
   it('handles empty data', () => {

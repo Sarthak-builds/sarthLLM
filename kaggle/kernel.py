@@ -18,7 +18,7 @@ DATA_DIR = "artifacts/data/fineweb_edu"
 # files copied into /kaggle/working so `kaggle kernels output` returns them (checkpoints stay on the Hub)
 OUTPUTS = {
     "pretrain": ["runs/pretrain/metrics.jsonl", "runs/pretrain/best.pt"],
-    "sft": ["runs/sft/metrics.jsonl", "runs/sft/best.pt", "sft/*.jsonl"],
+    "sft": ["runs/sft/metrics.jsonl", "runs/sft/best.pt", "sft/*.jsonl", "sft/meta.json"],
     "eval": ["eval/*.json"],
 }
 

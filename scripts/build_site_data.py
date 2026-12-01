@@ -50,6 +50,26 @@ def parameter_breakdown(cfg):
     }
 
 
+def summarize_sft_run(runs, train_cfg):
+    """Headline numbers of the SFT run, derived from metrics.jsonl (never typed by hand)."""
+    evals = [r for r in runs if "val_loss" in r]
+    if not runs:
+        return {"steps": 0, "is_full": False}
+    best = min(evals, key=lambda r: r["val_loss"]) if evals else None
+    steps = runs[-1]["step"]
+    per_step = train_cfg.get("batch_size", 1) * train_cfg.get("grad_accum_steps", 1)
+    return {
+        "steps": steps,
+        "examples_seen": steps * per_step,
+        "first_val_loss": evals[0]["val_loss"] if evals else None,
+        "final_val_loss": evals[-1]["val_loss"] if evals else None,
+        "best_val_loss": best["val_loss"] if best else None,
+        "best_step": best["step"] if best else None,
+        "final_train_loss": runs[-1]["train_loss"],
+        "is_full": steps >= 1000,
+    }
+
+
 def main():
     train_cfg = read_yaml("configs/train.yaml")
     data_cfg = read_yaml("configs/data.yaml")
@@ -59,6 +79,7 @@ def main():
     base_results = read_json("artifacts/eval/base_results.json", {})
     samples = read_json("artifacts/eval/samples.json", {})
     sft_smoke = read_json("artifacts/eval/sft_smoke_results.json", {})
+    sft_final = read_json("artifacts/eval/sft_eval_real.json", {})
     sft_meta = read_json("artifacts/sft/meta.json", {})
     sft_runs = read_metrics("artifacts/runs/sft/metrics.jsonl")
 
@@ -175,6 +196,7 @@ def main():
     evaluation = {
         "base": base_results,
         "sft_smoke": sft_smoke,
+        "sft_final": sft_final,
         "standard": [
             "Held-out next-token cross-entropy on windows the model never trained on",
             "Perplexity = exp(loss), the effective number of equally likely next tokens",
@@ -188,7 +210,9 @@ def main():
         ),
     }
 
+    sft_run = summarize_sft_run(sft_runs, sft_cfg.get("train", {}))
     sft = {
+        "run": sft_run,
         "config": sft_cfg,
         "meta": sft_meta,
         "runs": sft_runs,
@@ -203,8 +227,12 @@ def main():
         "status": (
             "The full SFT code path exists: seeded corruption, JSONL split builder, response-only "
             "loss mask, warm-start trainer, exact match / CER / over-edit / number-preservation "
-            "metrics, rule baselines, and an evaluator. A 120-example / 2-step smoke run proved the "
-            "pipeline end to end; it is not a quality result and is labelled as such."
+            "metrics, rule baselines, and an evaluator. "
+            + (
+                "A full Kaggle run has completed; see the run summary for its validation loss."
+                if sft_run["is_full"]
+                else "A 120-example / 2-step smoke run proved the pipeline end to end; it is not a quality result and is labelled as such."
+            )
         ),
     }
 
