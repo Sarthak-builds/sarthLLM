@@ -65,16 +65,10 @@ export default function PlaygroundPage() {
           <AlertTitle>API offline</AlertTitle>
           <AlertDescription>
             <p>
-              The model server is not reachable from here. It may be starting up (the free CPU Space sleeps
-              when idle) or you are on a static copy of the site. Run{' '}
-              <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{START_COMMAND}</code> locally, or
-              open the{' '}
-              {project.project.links.live_app ? (
-                <a className="underline underline-offset-4" href={`${project.project.links.live_app}/playground`} target="_blank" rel="noreferrer">live Space</a>
-              ) : (
-                'live Space'
-              )}
-              .
+              The model runs on a local server, so this hosted copy of the site cannot generate text. Start it
+              with <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">docker compose up</code> (or{' '}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{START_COMMAND}</code>) and open{' '}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">http://localhost:8000/playground</code>.
             </p>
             <Button variant="outline" size="sm" className="mt-2" onClick={recheck}>
               Check again

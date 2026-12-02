@@ -26,7 +26,7 @@ can and cannot do.
 | Held-out loss (standalone, 200 test windows) | 3.891, perplexity **48.9** |
 | HellaSwag `acc` / `acc_norm` | **31.0% / 31.2%**, standard error 2.1 points, 500 examples (random = 25%) |
 | Throughput / hardware | about 9,451 tokens/s, one Tesla T4 (16 GB), about 14.5 hours over 2 sessions |
-| Instruction-tuned Editor | trained on Kaggle (12,500 steps, val loss 1.67 to 0.92). **Does not work yet:** on a 10-example check it is worse than copying the input (CER 0.32 vs 0.04) |
+| Instruction-tuned Editor | trained on Kaggle (12,500 steps, val loss 1.67 to 0.92). **Does not work yet:** on a 20-example check it is worse than copying the input (CER 0.40 vs 0.04) |
 
 `acc_norm` is the per-token average variant; the evaluator now also reports a byte-normalised
 `acc_norm_bytes` (comparable with published numbers), but run-001 predates it.
@@ -85,6 +85,10 @@ No Python or Node needed. Weights are mounted from `artifacts/`, never baked int
 ```bash
 docker compose up --build        # http://localhost:8000
 ```
+
+**Live:** the dashboard is at <https://sarthllm.vercel.app> (static; the playground needs the local
+server above). Project page: <https://huggingface.co/spaces/Sarthakhq/sarthllm>. How it is published:
+[deploy runbook](docs/runbooks/deploy.md).
 
 See the [Docker runbook](docs/runbooks/docker.md) and [ADR-0017](docs/adr/0017-docker-and-ci-quality-gates.md).
 
@@ -146,7 +150,9 @@ uv run python scripts/evaluate_sft.py --limit 50
 The task is multi-task text cleanup: punctuation, typos, spacing, combined noise, and identity
 examples that teach the model not to over-edit. Loss is computed on response tokens only. The full
 run finished on Kaggle, but the model currently scores **worse than copying the input** on a
-10-example evaluation; the cause is still being diagnosed.
+20-example evaluation (CER 0.40 vs 0.04; 35% of outputs do not finish). A decode-length bug that
+made every output look like a failure was found and fixed; the remaining gap is the model itself
+(a small base model that is weak at exact copying).
 Design: [`docs/instruction_tuning.md`](docs/instruction_tuning.md).
 
 ## Project layout
@@ -170,12 +176,12 @@ The annotated tree is in [`docs/project-structure.md`](docs/project-structure.md
 |---|---|
 | [`docs/README.md`](docs/README.md) | Documentation index |
 | [`docs/architecture.md`](docs/architecture.md) | System diagram and how each part works |
-| [`docs/adr/`](docs/adr/README.md) | Why it is built this way: 17 decision records |
+| [`docs/adr/`](docs/adr/README.md) | Why it is built this way: 18 decision records |
 | [`GLOSSARY.md`](GLOSSARY.md) | The project's vocabulary |
 | [`docs/metadata.md`](docs/metadata.md) | Settings, logs and results of run-001 |
 | [`docs/evaluation_review.md`](docs/evaluation_review.md) | Critical review of the evaluation |
 | [`docs/instruction_tuning.md`](docs/instruction_tuning.md) | SFT design and first results |
-| [`docs/runbooks/`](docs/runbooks/README.md) | Operational procedures: Kaggle, Docker |
+| [`docs/runbooks/`](docs/runbooks/README.md) | Operational procedures: Kaggle, Docker, deploy |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md) | Workflow and secrets policy |
 
 ## Live artifacts

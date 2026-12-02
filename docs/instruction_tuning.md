@@ -2,7 +2,7 @@
 
 Status: **trained, but the Editor does not work yet.** The full run completed on a free Kaggle T4
 (12,500 steps, 100,000 examples, one epoch). Validation loss fell from 1.67 to 0.92 and was best at
-step 750, then flat. On a 10-example evaluation the model is worse than simply copying the input
+step 750, then flat. On a 20-example evaluation the model is worse than simply copying the input
 (section 11). The 2-step smoke-run numbers are not quality results and are kept out of the table.
 
 Decisions behind this design: [ADR-0011](adr/0011-sft-text-cleanup-editor.md) (the task and data) and
@@ -172,20 +172,28 @@ scripts/evaluate_sft.py     runs all metrics and baselines, writes JSON (done)
 The loss flattened after about 750 steps, so most of the 100,000 examples added little. A much
 smaller run (about 20,000 examples) would likely reach the same loss.
 
-### Evaluation (n = 10: 2 per task, CPU, greedy)
+### Evaluation (n = 20: 4 per task, CPU, greedy)
 
 | | SFT model | Copy input | Rule baseline |
 |---|---|---|---|
-| CER (lower is better) | 0.32 | 0.04 | 0.03 |
-| Exact match | 0% | 20% | 20% |
-| Failure rate | 100% | 0% | 0% |
-| Over-edit rate | 100% | 0% | 0% |
+| CER (lower is better) | 0.40 | 0.04 | 0.03 |
+| Exact match | 5% | 20% | 20% |
+| Failure rate | 35% | 0% | 0% |
+| Over-edit rate | 75% | 0% | 0% |
 
-Every output was flagged as a failure and the already-clean "identity" examples were altered too.
-The sample is tiny because the SFT decoder recomputes the whole sequence per token and the local
-PyTorch is CPU-only. The cause is not yet diagnosed; candidates are a base model too weak at exact
-copying, and the length/EOS failure check. Next step: a full evaluation on a GPU and a read of raw
-outputs.
+By task, CER: punctuation 0.25, typos 0.23, spacing 0.46, combined 1.06, identity 0.01.
+
+**A bug was found while diagnosing this.** The first evaluation (n = 10) reported a 100% failure rate.
+The decoder's token budget was about 30% of the prompt plus 40, which is *below* the input length, so
+any longer output was cut off before the end-of-text token and counted as a failure. The budget now
+allows a full copy of the input plus headroom (`decode_budget`, with a regression test). Re-running
+dropped the failure rate from 100% to 35%, and a sample output that was previously cut off now ends
+cleanly. The first run is kept as `artifacts/eval/sft_eval_n10_capped.json`.
+
+**What is still wrong is the model.** Outputs fix some punctuation but miss others, and sometimes
+invent words ("heultaneously"). The 124M base model, trained on about 0.5B tokens, is weak at copying
+long text exactly, and the loss flattened after step 750. Likely next steps: more or better base
+pretraining, a shorter-text task, or a smaller fine-tune with a larger eval on a GPU.
 
 ### Smoke run (kept for history)
 

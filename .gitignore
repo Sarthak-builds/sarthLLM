@@ -40,3 +40,4 @@ coverage/
 
 apps/web/e2e/__screenshots__/
 .coverage
+apps/web/src/data/project.js

@@ -112,7 +112,7 @@ def main():
             "hf_data": "https://huggingface.co/datasets/Sarthakhq/sarthllm-fineweb-edu-1b",
             "hf_sft_runs": "https://huggingface.co/Sarthakhq/sarthllm-sft-runs",
             "hf_space": "https://huggingface.co/spaces/Sarthakhq/sarthllm",
-            "live_app": "https://sarthakhq-sarthllm.hf.space",
+            "run_locally": "https://github.com/Sarthak-builds/sarthLLM/blob/main/docs/runbooks/docker.md",
             "live_site": "https://sarthllm.vercel.app",
         },
         "status": [
@@ -247,6 +247,17 @@ def main():
     }
 
     sft_run = summarize_sft_run(sft_runs, sft_cfg.get("train", {}))
+    if sft_run["is_full"]:
+        for item in project["status"]:
+            if item["stage"] == "Scaled SFT run":
+                item["state"] = "done"
+                item["detail"] = (
+                    f"{sft_run['steps']:,} steps, val loss {sft_run['first_val_loss']:.2f} to "
+                    f"{sft_run['best_val_loss']:.2f}; Editor quality is poor (see Evaluation)"
+                )
+            elif item["stage"] == "Release":
+                item["state"] = "done"
+                item["detail"] = "Dashboard on Vercel, project page on Hugging Face, Docker image, CI"
     sft = {
         "run": sft_run,
         "config": sft_cfg,

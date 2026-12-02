@@ -16,7 +16,7 @@ Also see [`project-structure.md`](project-structure.md) for the annotated tree a
 | Model: GPT-2 small architecture | Done (124,439,808 parameters) |
 | Pretraining, run-001 | Done: 1,888 steps, test loss 3.852 |
 | Evaluation (held-out loss, perplexity, HellaSwag) | Done: 3.891 / 48.9 / 31.2% acc_norm on CPU-sized subsets |
-| Instruction fine-tuning (text-cleanup Editor) | Trained on Kaggle (12,500 steps, best val loss 0.919 at step 750). Quality is poor: on a 10-example check it is worse than copying the input. See `instruction_tuning.md` |
+| Instruction fine-tuning (text-cleanup Editor) | Trained on Kaggle (12,500 steps, best val loss 0.919 at step 750). Quality is poor: on a 20-example check it is worse than copying the input. See `instruction_tuning.md` |
 | Web app (Vite + React) + local playground | `apps/web` and `scripts/serve_frontend.py`, see [ADR-0014](adr/0014-web-stack-and-generated-data.md) |
 | Automated tests | Done: 29 pytest tests |
 | Terminal CLI, KV cache, Docker, Hugging Face release | Planned |

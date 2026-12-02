@@ -6,12 +6,12 @@ export function useExternalLinks() {
   const { links } = useProject().project
   return [
     { label: 'GitHub repository', href: links.github, note: 'Source code, docs, ADRs' },
-    { label: 'Live playground (Hugging Face Space)', href: links.live_app, note: 'Runs the model on CPU' },
-    { label: 'Space page', href: links.hf_space, note: 'Docker Space that serves the API' },
+    { label: 'Run the playground locally', href: links.run_locally, note: 'docker compose up, then open localhost:8000' },
+    { label: 'Hugging Face Space', href: links.hf_space, note: 'Project page on Hugging Face' },
     { label: 'Pretraining runs on Hugging Face', href: links.hf_runs, note: 'Checkpoints and metrics' },
     { label: 'SFT runs on Hugging Face', href: links.hf_sft_runs, note: 'Editor checkpoints and metrics' },
     { label: 'Dataset on Hugging Face', href: links.hf_data, note: '1B-token uint16 shards' },
-    { label: 'This dashboard', href: links.live_site, note: 'Static site on Vercel' },
+    { label: 'This dashboard', href: links.live_site, note: 'This static site on Vercel' },
   ].filter((l): l is { label: string; href: string; note: string } => Boolean(l.href))
 }
 

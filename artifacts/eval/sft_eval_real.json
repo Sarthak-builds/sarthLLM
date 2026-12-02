@@ -1,67 +1,67 @@
 {
   "model": {
-    "n": 10,
-    "exact_match": 0.0,
-    "cer": 0.3192352972270494,
+    "n": 20,
+    "exact_match": 0.05,
+    "cer": 0.4017203026367421,
     "number_preservation": 0.7,
-    "failure_rate": 1.0,
-    "over_edit_rate": 1.0
+    "failure_rate": 0.35,
+    "over_edit_rate": 0.75
   },
   "baseline_copy": {
-    "n": 10,
+    "n": 20,
     "exact_match": 0.2,
-    "cer": 0.037757796062871656,
+    "cer": 0.03690708076622389,
     "number_preservation": 1.0,
     "failure_rate": 0.0,
     "over_edit_rate": 0.0
   },
   "baseline_rule": {
-    "n": 10,
+    "n": 20,
     "exact_match": 0.2,
-    "cer": 0.033522801265998506,
+    "cer": 0.03360690536959639,
     "number_preservation": 1.0,
     "failure_rate": 0.0,
     "over_edit_rate": 0.0
   },
   "by_task": {
     "punctuation": {
-      "n": 2,
+      "n": 4,
       "exact_match": 0.0,
-      "cer": 0.3924898739461946,
-      "number_preservation": 0.5,
-      "failure_rate": 1.0
+      "cer": 0.24516525560960126,
+      "number_preservation": 0.75,
+      "failure_rate": 0.25
     },
     "typos": {
-      "n": 2,
+      "n": 4,
       "exact_match": 0.0,
-      "cer": 0.20928587031883672,
+      "cer": 0.23137713486245676,
       "number_preservation": 0.5,
-      "failure_rate": 1.0
+      "failure_rate": 0.25
     },
     "spacing": {
-      "n": 2,
+      "n": 4,
       "exact_match": 0.0,
-      "cer": 0.23743043183502294,
+      "cer": 0.4614703342733812,
       "number_preservation": 0.5,
-      "failure_rate": 1.0
+      "failure_rate": 0.25
     },
     "combined": {
-      "n": 2,
+      "n": 4,
       "exact_match": 0.0,
-      "cer": 0.5863517642420659,
-      "number_preservation": 1.0,
+      "cer": 1.06184354381699,
+      "number_preservation": 0.75,
       "failure_rate": 1.0
     },
     "identity": {
-      "n": 2,
-      "exact_match": 0.0,
-      "cer": 0.1706185457931268,
+      "n": 4,
+      "exact_match": 0.25,
+      "cer": 0.00874524462128131,
       "number_preservation": 1.0,
-      "failure_rate": 1.0,
-      "over_edit_rate": 1.0
+      "failure_rate": 0.0,
+      "over_edit_rate": 0.75
     }
   },
-  "n": 10,
+  "n": 20,
   "weights": "artifacts\\runs\\sft\\best.pt",
   "device": "cpu"
 }
