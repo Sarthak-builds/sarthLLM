@@ -84,7 +84,7 @@ export default function PipelinePage() {
       </p>
       <div className="grid gap-6 lg:grid-cols-3">
         <div
-          className="h-[34rem] overflow-hidden rounded-xl border bg-card/40 sm:h-[36rem] lg:col-span-2 lg:h-[38rem]"
+          className="h-[34rem] overflow-hidden rounded-xl border bg-card/40 sm:h-[36rem] lg:col-span-2 lg:h-[52rem]"
           data-testid="workflow-canvas"
         >
           <WorkflowDiagram

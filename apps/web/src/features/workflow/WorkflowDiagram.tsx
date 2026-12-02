@@ -14,7 +14,7 @@ import { NODE_HEIGHT, NODE_WIDTH, StepNode, type StepFlowNode } from './StepNode
 import type { LaneDef, WorkflowStep } from './types'
 
 const nodeTypes = { step: StepNode }
-const GAP_X = 70
+const GAP_X = 64
 const GAP_Y = 56
 const NARROW_QUERY = '(max-width: 639px)'
 
@@ -29,7 +29,7 @@ function useColumns() {
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [])
-  return narrow ? 2 : 4
+  return narrow ? 2 : 3
 }
 
 /** Serpentine grid: odd rows run right-to-left so consecutive steps are always neighbours. */
@@ -138,7 +138,7 @@ function Inner({ steps, lanes, selectedId, onSelect, reducedMotion, label }: Pro
       proOptions={{ hideAttribution: true }}
     >
       <Background gap={20} />
-      <Controls showInteractive={false} />
+      <Controls showInteractive={false} position="bottom-right" />
     </ReactFlow>
   )
 }

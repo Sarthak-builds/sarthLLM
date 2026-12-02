@@ -10,6 +10,6 @@ it('renders hero, stats, status and links', () => {
   expect(screen.getByText('124,439,808')).toBeTruthy()
   expect(screen.getAllByText('Done').length).toBeGreaterThan(0)
   expect(screen.getByText('Smoke-tested')).toBeTruthy()
-  expect(screen.getByRole('link', { name: /^Architecture/ }).getAttribute('href')).toBe('/architecture')
+  expect(screen.getByRole('link', { name: /^Pipeline/ }).getAttribute('href')).toBe('/architecture')
   expect(screen.getByRole('link', { name: /GitHub repository/ })).toBeTruthy()
 })
