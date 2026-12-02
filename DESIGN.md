@@ -1,16 +1,14 @@
-# Design: dark lab console
+# Design: black and white lab console
 
-A dark-first instrument panel. Surfaces are cool near-black, text is soft white, colour is reserved for
-meaning: four phase hues and one signal accent. Everything else is neutral.
+A strictly monochrome instrument panel: black and white only for the theme itself (no tint, no accent hue).
+Colour appears only inside data and status, where it carries meaning.
 
-## Colour (OKLCH)
-- Surface ladder (dark): background `0.15 0.012 255`, raised `0.19 0.014 255`, overlay `0.23 0.016 255`,
-  border white at 9%. Light theme mirrors the ladder on a cool off-white; it is a tuned equivalent, not an inversion.
-- Signal (primary): cyan `0.83 0.12 200`, used for the selected state, links, focus and the primary action.
-- Phase hues, equal chroma and lightness so they read as one family: data cyan 215, training amber 80,
-  evaluation green 155, serving violet 295, alert/negative rose 15. The chart tokens are these hues.
-- Meaning: amber is "pay attention", rose is "this did not work", green is "verified". Never colour alone:
-  every status also has a label.
+## Colour (OKLCH, chroma 0 for all chrome)
+- Dark (default): background `0.13`, raised `0.17`, overlay `0.23`, border white at 9%, text `0.95`.
+- Light: background `0.985`, raised white, text `0.2`, border `0.88`. A tuned equivalent of dark, not an inversion.
+- Primary is white in dark and near-black in light. Selected state, links, focus and the primary action all use it.
+- Data colour is the only colour: chart-1 follows the foreground (the main series), amber for the second series
+  and warnings, green for verified, rose for failure, grey for neutral. Never colour alone: every status has a label.
 
 ## Type
 - Geist Variable for text and headings (weight 600, tracking -0.025em, balanced wrapping).
@@ -27,5 +25,5 @@ One authored moment: the pipeline diagram's selected step and edges animate to t
 else is a 150ms colour transition. `prefers-reduced-motion` removes the rest.
 
 ## Browser surfaces
-Selection tinted with the signal hue, thin custom scrollbars, a 2px signal focus ring with offset, tabular
+Selection tinted with the foreground, thin custom scrollbars, a 2px neutral focus ring with offset, tabular
 numerals in tables and charts, `color-scheme` set per theme.
