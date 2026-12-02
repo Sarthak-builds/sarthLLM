@@ -1,9 +1,9 @@
 # Instruction fine-tuning: SarthLLM Editor
 
-Status: **results pending.** The complete pipeline is implemented and smoke-tested (a 2-step run on
-120 / 20 / 40 examples). The scaled 100k-example fine-tuning will run on a free Kaggle T4 (see
-section 5a) and has not been run yet. Smoke-test numbers are not quality results and are deliberately
-kept out of the results table below.
+Status: **trained, but the Editor does not work yet.** The full run completed on a free Kaggle T4
+(12,500 steps, 100,000 examples, one epoch). Validation loss fell from 1.67 to 0.92 and was best at
+step 750, then flat. On a 10-example evaluation the model is worse than simply copying the input
+(section 11). The 2-step smoke-run numbers are not quality results and are kept out of the table.
 
 Decisions behind this design: [ADR-0011](adr/0011-sft-text-cleanup-editor.md) (the task and data) and
 [ADR-0012](adr/0012-sft-prompt-format-and-loss-mask.md) (prompt, loss mask, warm start). Terms are
@@ -159,7 +159,35 @@ scripts/evaluate_sft.py     runs all metrics and baselines, writes JSON (done)
 - English only. The GPT-2 tokenizer and the training data do not cover other scripts.
 - Synthetic noise differs from real noise. Always check real examples.
 
-## 11. Results (pending the full run)
+## 11. Results
+
+### Full run (Kaggle T4)
+
+| | Value |
+|---|---|
+| Steps / examples | 12,500 / 100,000 (batch 8, one epoch) |
+| Validation loss | 1.67 (step 50), best 0.919 (step 750), 0.938 (end) |
+| Train loss | about 2.6 at the start, about 0.84 at the end |
+
+The loss flattened after about 750 steps, so most of the 100,000 examples added little. A much
+smaller run (about 20,000 examples) would likely reach the same loss.
+
+### Evaluation (n = 10: 2 per task, CPU, greedy)
+
+| | SFT model | Copy input | Rule baseline |
+|---|---|---|---|
+| CER (lower is better) | 0.32 | 0.04 | 0.03 |
+| Exact match | 0% | 20% | 20% |
+| Failure rate | 100% | 0% | 0% |
+| Over-edit rate | 100% | 0% | 0% |
+
+Every output was flagged as a failure and the already-clean "identity" examples were altered too.
+The sample is tiny because the SFT decoder recomputes the whole sequence per token and the local
+PyTorch is CPU-only. The cause is not yet diagnosed; candidates are a base model too weak at exact
+copying, and the length/EOS failure check. Next step: a full evaluation on a GPU and a read of raw
+outputs.
+
+### Smoke run (kept for history)
 
 The pipeline was smoke-tested on 120 train / 20 val / 40 test examples for 2 optimizer steps. It
 proved the data builder, prompt formatting, response-only mask, warm start, checkpointing, greedy

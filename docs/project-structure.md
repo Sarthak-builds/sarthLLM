@@ -14,6 +14,12 @@ sarthllm/
 ├── uv.lock                      locked Python dependencies
 ├── package.json                 npm workspace root (workspaces: apps/*), web:* scripts
 ├── package-lock.json            locked Node dependencies
+├── Dockerfile                   CPU image: builds the site, serves it and the playground API
+├── docker-compose.yml           run the image with ./artifacts mounted and only HF_TOKEN passed
+├── .dockerignore                keeps secrets, data and node_modules out of the build
+├── Makefile                     setup, lint, test, e2e, docker-build, ci
+├── .pre-commit-config.yaml      ruff, ruff-format, gitleaks hooks
+├── .github/workflows/ci.yml     CI: python, web, docker, secret scan
 ├── .env.example                 names of required environment variables (no values)
 ├── skills-lock.json             versions of the project agent skills
 │
@@ -63,7 +69,7 @@ sarthllm/
 │   ├── designdecisions-detail.md  original long-form catalogue
 │   ├── metadata.md              run-001 settings, logs, results
 │   ├── evaluation_review.md     evaluation write-up
-│   ├── instruction_tuning.md    SFT design (results pending)
+│   ├── instruction_tuning.md    SFT design and results
 │   ├── data/ model/ scripts/ 01-python-setup/   topic guides
 │
 ├── .claude/skills/              project agent skills (domain-modeling, tdd, shadcn, ...)

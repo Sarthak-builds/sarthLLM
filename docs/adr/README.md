@@ -22,6 +22,7 @@ Consequences, Alternatives. Start from [`0000-template.md`](0000-template.md).
 | [0014](0014-web-stack-and-generated-data.md) | Vite + React + shadcn web app fed by generated JSON | accepted |
 | [0015](0015-deferred-and-rejected-ideas.md) | What we deliberately did not do (yet) | accepted |
 | [0016](0016-secrets-and-private-hub-repos.md) | Secrets via environment; private Hub repos | accepted |
+| [0017](0017-docker-and-ci-quality-gates.md) | CPU Docker image for the dashboard; CI quality gates | accepted |
 
 The previous single-file catalogue lives on as [`../designdecisions.md`](../designdecisions.md)
 (legacy index) and [`../designdecisions-detail.md`](../designdecisions-detail.md).

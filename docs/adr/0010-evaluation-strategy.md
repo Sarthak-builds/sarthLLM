@@ -14,7 +14,10 @@ noisy. The only available hardware for the standalone evaluation after training 
 - **Held-out loss and perplexity** on the exact test windows excluded from training
   ([ADR-0006](0006-windows-and-fixed-seed-split.md)), rebuilt from the config and seed.
 - **HellaSwag** from the official `Rowan/hellaswag` validation parquet, scoring the ending with the
-  best total (`acc`) and per-token average (`acc_norm`) log-probability, with a standard error.
+  best total (`acc`) and per-token average (`acc_norm`, also written `acc_norm_token`) log-probability,
+  with a standard error. The evaluator also reports `acc_norm_bytes` (total log-probability divided by
+  the ending's UTF-8 length), the lm-eval-style number comparable with published scores; the
+  recorded run-001 results predate it, so only the per-token figure exists for the base model.
   Random guessing is 25%.
 - **Qualitative samples**: greedy and sampled generations (temperature 0.8, top-k 50), read by a
   human and shown on the site.

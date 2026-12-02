@@ -20,8 +20,9 @@ Copy `.env.example` to `.env` only if you need Hub or Kaggle access, and read
 
 ```bash
 # Python
-uv run pytest -q
-uv run ruff check src scripts tests
+uv run pytest --cov            # fails below 90% coverage
+uv run ruff check .
+uv run ruff format --check .   # `uv run ruff format .` fixes it
 
 # Web (only if you touched apps/web)
 npm run web:typecheck
@@ -30,7 +31,10 @@ npm run web:test
 npm run web:build
 ```
 
-`npm run web:e2e` runs the Playwright smoke test and needs a browser installed.
+`npm run web:e2e` runs the Playwright smoke test and needs a browser installed. `make ci` runs
+everything above. CI also builds the Docker image and smoke-tests it; `make docker-build` does the
+same locally. Install the hooks once with `uv run pre-commit install` (they run ruff, ruff-format
+and gitleaks).
 
 ## Working agreements
 

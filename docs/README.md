@@ -20,7 +20,7 @@ Start with the [project README](../README.md) for the overview and quickstart.
 | [`data/data.md`](data/data.md), [`data/tokens-and-dataset.md`](data/tokens-and-dataset.md) | Data pipeline, tokens, shards and windows |
 | [`metadata.md`](metadata.md) | Exact settings, logs and results of run-001 |
 | [`evaluation_review.md`](evaluation_review.md) | Critical review of the evaluation |
-| [`instruction_tuning.md`](instruction_tuning.md) | SFT design for the text-cleanup Editor (results pending) |
+| [`instruction_tuning.md`](instruction_tuning.md) | SFT design and first results for the text-cleanup Editor |
 
 ## Operate and contribute
 

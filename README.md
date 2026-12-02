@@ -5,6 +5,7 @@
 ![Node](https://img.shields.io/badge/node-22%2B-5fa04e)
 ![Parameters](https://img.shields.io/badge/parameters-124%2C439%2C808-818cf8)
 ![Base model](https://img.shields.io/badge/base%20model-run--001%20complete-5eead4)
+![Editor](https://img.shields.io/badge/SFT%20editor-trained%2C%20not%20working%20yet-f59e0b)
 
 SarthLLM is a 124-million-parameter GPT-2-style language model built from scratch in PyTorch and
 pretrained on 495M tokens of FineWeb-Edu on a single free Kaggle T4. Every stage lives in this
@@ -25,7 +26,10 @@ can and cannot do.
 | Held-out loss (standalone, 200 test windows) | 3.891, perplexity **48.9** |
 | HellaSwag `acc` / `acc_norm` | **31.0% / 31.2%**, standard error 2.1 points, 500 examples (random = 25%) |
 | Throughput / hardware | about 9,451 tokens/s, one Tesla T4 (16 GB), about 14.5 hours over 2 sessions |
-| Instruction-tuned Editor | **pending** (only a 2-step smoke run exists; no quality numbers yet) |
+| Instruction-tuned Editor | trained on Kaggle (12,500 steps, val loss 1.67 to 0.92). **Does not work yet:** on a 10-example check it is worse than copying the input (CER 0.32 vs 0.04) |
+
+`acc_norm` is the per-token average variant; the evaluator now also reports a byte-normalised
+`acc_norm_bytes` (comparable with published numbers), but run-001 predates it.
 
 Standalone numbers were measured on a CPU-sized subset (200 of 4,882 test windows, 500 of 10,042
 HellaSwag examples) and are labelled as such. Source: `artifacts/eval/base_results.json`.
@@ -61,8 +65,9 @@ Python 3.10+ with [`uv`](https://docs.astral.sh/uv/), and Node 22+ for the websi
 ```bash
 # Python: install, test, lint
 uv sync --extra dev
-uv run pytest -q
-uv run ruff check src scripts tests
+uv run pytest --cov                       # 90% coverage floor
+uv run ruff check .
+uv run ruff format --check .
 
 # Web: install and run the site
 npm install
@@ -73,6 +78,16 @@ npm run web:dev                              # http://localhost:5173
 uv run python scripts/serve_frontend.py
 ```
 
+### Docker
+
+No Python or Node needed. Weights are mounted from `artifacts/`, never baked into the image:
+
+```bash
+docker compose up --build        # http://localhost:8000
+```
+
+See the [Docker runbook](docs/runbooks/docker.md) and [ADR-0017](docs/adr/0017-docker-and-ci-quality-gates.md).
+
 The web app is a static site driven by `project.json`; only the playground needs the local server.
 It loads `artifacts/runs/pretrain/best.pt` if present, otherwise it falls back to the Hub weights
 (which needs an `HF_TOKEN` with access to the private runs repo).
@@ -82,8 +97,8 @@ Other web commands: `npm run web:build`, `web:test`, `web:lint`, `web:typecheck`
 ### Data
 
 ```bash
-uv run python -m sarthllm.data.download_raw --config configs/data.yaml
-uv run python -m sarthllm.data.build_shards --config configs/data.yaml
+uv run python -m sarthllm.data.pipeline.download_raw --config configs/data.yaml
+uv run python -m sarthllm.data.pipeline.build_shards --config configs/data.yaml
 uv run python scripts/check_raw.py
 uv run python scripts/check_loader.py
 ```
@@ -129,8 +144,9 @@ uv run python scripts/evaluate_sft.py --limit 50
 ```
 
 The task is multi-task text cleanup: punctuation, typos, spacing, combined noise, and identity
-examples that teach the model not to over-edit. Loss is computed on response tokens only. The
-pipeline is implemented and smoke-tested; **quality results are pending** the scaled run on Kaggle.
+examples that teach the model not to over-edit. Loss is computed on response tokens only. The full
+run finished on Kaggle, but the model currently scores **worse than copying the input** on a
+10-example evaluation; the cause is still being diagnosed.
 Design: [`docs/instruction_tuning.md`](docs/instruction_tuning.md).
 
 ## Project layout
@@ -154,21 +170,22 @@ The annotated tree is in [`docs/project-structure.md`](docs/project-structure.md
 |---|---|
 | [`docs/README.md`](docs/README.md) | Documentation index |
 | [`docs/architecture.md`](docs/architecture.md) | System diagram and how each part works |
-| [`docs/adr/`](docs/adr/README.md) | Why it is built this way: 16 decision records |
+| [`docs/adr/`](docs/adr/README.md) | Why it is built this way: 17 decision records |
 | [`GLOSSARY.md`](GLOSSARY.md) | The project's vocabulary |
 | [`docs/metadata.md`](docs/metadata.md) | Settings, logs and results of run-001 |
 | [`docs/evaluation_review.md`](docs/evaluation_review.md) | Critical review of the evaluation |
-| [`docs/instruction_tuning.md`](docs/instruction_tuning.md) | SFT design (results pending) |
-| [`docs/runbooks/`](docs/runbooks/README.md) | Operational procedures, including Kaggle |
+| [`docs/instruction_tuning.md`](docs/instruction_tuning.md) | SFT design and first results |
+| [`docs/runbooks/`](docs/runbooks/README.md) | Operational procedures: Kaggle, Docker |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md) | Workflow and secrets policy |
 
 ## Live artifacts
 
 - Source code: [Sarthak-builds/sarthLLM](https://github.com/Sarthak-builds/sarthLLM)
 - Checkpoints, `best.pt` and `metrics.jsonl`: [Sarthakhq/sarthllm-runs](https://huggingface.co/Sarthakhq/sarthllm-runs) (private)
+- SFT checkpoints and metrics: [Sarthakhq/sarthllm-sft-runs](https://huggingface.co/Sarthakhq/sarthllm-sft-runs) (private)
 - Tokenized dataset: [Sarthakhq/sarthllm-fineweb-edu-1b](https://huggingface.co/datasets/Sarthakhq/sarthllm-fineweb-edu-1b) (private)
 
-Both Hugging Face repositories are private for now, so those links need access. The dataset can be
+The Hugging Face repositories are private for now, so those links need access. The dataset can be
 rebuilt from public FineWeb-Edu with the data commands above. A public model card and release are
 planned.
 
@@ -177,12 +194,13 @@ planned.
 - About 4 tokens per parameter is well below the roughly 20 that scaling studies suggest as
   compute-optimal; more data would help more than more epochs.
 - 1,024-token context, English only, learned absolute positions.
-- No KV cache yet, so generation is slow on CPU.
+- Base-model generation uses a KV cache, but the SFT evaluation decoder does not, so evaluating the
+  Editor on CPU is slow.
 - Facts are unreliable. Use the base model for structure and style, not knowledge.
 - Standalone evaluation numbers come from CPU-sized subsets (standard error about 2 points on
   HellaSwag).
-- The instruction-tuned Editor has **no quality results yet**; synthetic corruption may not match real
-  messy text.
+- The instruction-tuned Editor does **not work yet** (worse than copying the input on a small
+  check), and synthetic corruption may not match real messy text.
 - The base model is a v1. A Llama-style v2 (RMSNorm, RoPE, GQA, SwiGLU) is planned on the same data
   for a fair comparison ([ADR-0015](docs/adr/0015-deferred-and-rejected-ideas.md)).
 - The playground needs a local server and weights; there is no hosted demo.

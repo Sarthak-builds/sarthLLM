@@ -84,3 +84,19 @@ the JSON the frontend consumes.
 - `pull` warns that no outputs were found: the kernel has not finished (check `status`) or failed;
   open its log on kaggle.com.
 - `HF_TOKEN missing` in the kernel log: the secret is not attached to that kernel.
+- `HF_TOKEN missing ... (BackendError)` or `(ConnectionError)`: the same cause. Secrets are attached
+  per notebook in the web editor (Add-ons -> Secrets, toggle on); a `kaggle kernels push` never
+  attaches them. Attach it, then use Save Version and Save & Run All in the editor. Pushing again
+  resets the attachment.
+- A kernel that stops on a missing token can still show as "complete" on its page. Check the log,
+  or `kaggle kernels status`, which reports `ERROR`.
+- `kaggle kernels output` needs the log to be fetched first; large `best.pt` downloads can take a
+  few minutes, so run it in the background.
+
+## Lessons from the first SFT run
+
+- Validation loss stopped improving after about 750 steps. `sizes.train: 100000` was far more than
+  needed; 20,000 gives the same loss and finishes much faster.
+- `train.max_minutes` must stay below the roughly 9-hour session limit (use about 500).
+- Evaluate on a GPU. `scripts/evaluate_sft.py` decodes without a KV cache, so a CPU run of even a few
+  dozen examples takes tens of minutes.
