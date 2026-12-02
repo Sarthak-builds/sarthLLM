@@ -1,0 +1,14 @@
+# docker compose up --build   ->   http://localhost:8000
+services:
+  app:
+    build: .
+    image: sarthllm:latest
+    ports:
+      - "8000:8000"
+    environment:
+      # only the Hub token is passed in; Kaggle keys never enter the container
+      HF_TOKEN: ${HF_TOKEN:-}
+    volumes:
+      # weights live in artifacts/runs/{pretrain,sft}/best.pt; mounted read-only
+      - ./artifacts:/app/artifacts:ro
+    restart: unless-stopped
