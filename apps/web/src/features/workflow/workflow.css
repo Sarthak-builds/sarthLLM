@@ -9,8 +9,9 @@
   --xy-attribution-background-color: transparent;
 }
 .workflow-flow .react-flow__edge-path {
-  stroke: var(--muted-foreground);
+  stroke: color-mix(in oklch, var(--muted-foreground) 55%, transparent);
   stroke-width: 1.5;
+  transition: stroke 200ms ease-out;
 }
 .workflow-flow .workflow-edge-active .react-flow__edge-path,
 .workflow-flow .workflow-edge-done .react-flow__edge-path {

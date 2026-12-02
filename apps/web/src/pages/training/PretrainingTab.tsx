@@ -9,7 +9,7 @@ import { MetricChart } from './MetricChart'
 import { CONFIG_HINTS } from './configHints'
 import { ema, extremes, formatLr, formatTokens, paddedDomain } from './transforms'
 
-const FG = 'var(--foreground)'
+const FG = 'var(--chart-1)'
 const MUTED = 'var(--chart-2)'
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {

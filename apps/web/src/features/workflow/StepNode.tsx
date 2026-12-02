@@ -14,8 +14,8 @@ export interface StepNodeData extends Record<string, unknown> {
 }
 export type StepFlowNode = Node<StepNodeData, 'step'>
 
-export const NODE_WIDTH = 210
-export const NODE_HEIGHT = 96
+export const NODE_WIDTH = 232
+export const NODE_HEIGHT = 112
 
 const hidden = { opacity: 0, pointerEvents: 'none' } as const
 
@@ -32,19 +32,23 @@ function StepNodeImpl({ data }: NodeProps<StepFlowNode>) {
         type="button"
         aria-pressed={data.selected}
         aria-label={`Step ${data.index + 1}: ${data.title}. ${data.laneLabel}. ${STATUS_LABEL[data.status]}.`}
-        style={{ borderLeftColor: data.laneColor, width: NODE_WIDTH, height: NODE_HEIGHT }}
+        style={{
+          width: NODE_WIDTH,
+          height: NODE_HEIGHT,
+          borderColor: data.selected ? undefined : `color-mix(in oklch, ${data.laneColor} 45%, var(--border))`,
+        }}
         className={cn(
-          'flex flex-col gap-1 rounded-lg border border-l-[6px] bg-card p-2.5 text-left text-card-foreground shadow-xs',
+          'flex flex-col gap-1 rounded-xl border bg-card p-3 text-left text-card-foreground',
           'outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
-          data.selected && 'border-primary ring-2 ring-primary',
+          data.selected && 'border-primary bg-accent ring-1 ring-primary',
         )}
       >
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="font-mono font-semibold text-foreground">{data.index + 1}</span>
+          <span className="size-2 shrink-0 rounded-full" style={{ background: data.laneColor }} aria-hidden="true" />
           <span className="truncate">{data.laneLabel}</span>
           <span
             className={cn(
-              'ml-auto shrink-0 rounded-full border px-1.5 py-px text-[10px] leading-4',
+              'ml-auto shrink-0 rounded-md border px-1.5 py-px text-[11px] leading-4',
               data.status === 'partial' && 'border-dashed',
               data.status === 'planned' && 'border-dotted',
             )}
@@ -52,8 +56,8 @@ function StepNodeImpl({ data }: NodeProps<StepFlowNode>) {
             {STATUS_LABEL[data.status]}
           </span>
         </span>
-        <span className="text-sm leading-tight font-semibold">{data.title}</span>
-        <span className="line-clamp-2 text-xs leading-snug text-muted-foreground">{data.caption}</span>
+        <span className="text-sm leading-tight font-semibold"><span className="mr-1.5 font-mono text-xs font-normal text-muted-foreground tabular-nums">{String(data.index + 1).padStart(2, '0')}</span>{data.title}</span>
+        <span className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">{data.caption}</span>
       </button>
     </>
   )

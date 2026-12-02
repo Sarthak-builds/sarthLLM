@@ -85,7 +85,7 @@ export function SftTab() {
           description={isFull ? 'Training loss is logged every 10 steps and validation loss every 50.' : `Only ${runs.length} points, so this shows plumbing, not a trend.`}
           data={runs.map((r) => ({ step: r.step, train: r.train_loss, val: r.val_loss }))}
           series={[
-            { key: 'train', label: 'Train loss', color: 'var(--foreground)', dots: !isFull },
+            { key: 'train', label: 'Train loss', color: 'var(--chart-1)', dots: !isFull },
             { key: 'val', label: 'Val loss', color: 'var(--chart-2)', dots: !isFull },
           ]}
           yLabel="Loss"

@@ -6,7 +6,7 @@ import type { ProjectData } from '@/data/types'
 import { asScores, fmt, num, SFT_METRICS } from './format'
 
 const config = {
-  model: { label: 'SFT model', color: 'var(--primary)' },
+  model: { label: 'SFT model', color: 'var(--chart-5)' },
   copy: { label: 'Copy input', color: 'var(--chart-2)' },
   rule: { label: 'Rule baseline', color: 'var(--chart-1)' },
 } satisfies ChartConfig

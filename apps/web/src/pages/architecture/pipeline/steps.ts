@@ -6,7 +6,7 @@ export const LANES: Record<string, LaneDef> = {
   data: { id: 'data', label: 'Data', color: 'var(--chart-1)' },
   train: { id: 'train', label: 'Model & Training', color: 'var(--chart-2)' },
   eval: { id: 'eval', label: 'Evaluation', color: 'var(--chart-4)' },
-  serve: { id: 'serve', label: 'Serving', color: 'var(--primary)' },
+  serve: { id: 'serve', label: 'Serving', color: 'var(--chart-5)' },
 }
 
 const num = (v: unknown) => Number(v)

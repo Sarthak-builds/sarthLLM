@@ -15,21 +15,41 @@ export function useExternalLinks() {
   ].filter((l): l is { label: string; href: string; note: string } => Boolean(l.href))
 }
 
+const GROUPS: { title: string; match: RegExp }[] = [
+  { title: 'Project', match: /GitHub|dashboard/i },
+  { title: 'Run it', match: /locally|Space/i },
+  { title: 'Weights and data', match: /Hugging Face$/ },
+]
+
 export function FooterLinks() {
   const links = useExternalLinks()
+  const used = new Set<string>()
+  const groups = GROUPS.map((g) => {
+    const items = links.filter((l) => !used.has(l.href) && g.match.test(l.label))
+    items.forEach((l) => used.add(l.href))
+    return { title: g.title, items }
+  }).filter((g) => g.items.length)
   return (
-    <nav aria-label="Project links" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-      {links.map((l) => (
-        <a
-          key={l.href}
-          className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
-          href={l.href}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {l.label}
-          <ExternalLink className="size-3" aria-hidden="true" />
-        </a>
+    <nav aria-label="Project links" className="grid gap-8 text-sm sm:grid-cols-3">
+      {groups.map((g) => (
+        <div key={g.title}>
+          <h2 className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">{g.title}</h2>
+          <ul className="space-y-2">
+            {g.items.map((l) => (
+              <li key={l.href}>
+                <a
+                  className="inline-flex items-center gap-1 underline-offset-4 hover:text-primary hover:underline"
+                  href={l.href}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {l.label}
+                  <ExternalLink className="size-3 text-muted-foreground" aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       ))}
     </nav>
   )
