@@ -10,8 +10,13 @@ from sarthllm.model.llm import SarthLLM
 from sarthllm.model.multi_head_attention import MultiHeadAttention
 
 SMALL = {
-    "vocab_size": 101, "context_length": 16, "emb_dim": 32,
-    "n_heads": 4, "n_layers": 2, "drop_rate": 0.0, "qkv_bias": True,
+    "vocab_size": 101,
+    "context_length": 16,
+    "emb_dim": 32,
+    "n_heads": 4,
+    "n_layers": 2,
+    "drop_rate": 0.0,
+    "qkv_bias": True,
 }
 
 
@@ -78,9 +83,11 @@ def test_attention_parameter_count_and_head_split():
     mha = MultiHeadAttention(768, 12, 0.0, qkv_bias=True)
     assert mha.head_dim == 64
     assert sum(p.numel() for p in mha.parameters()) == 2_362_368
-    assert MultiHeadAttention._merge_heads(
-        mha, mha._split_heads(torch.randn(2, 5, 768))
-    ).shape == (2, 5, 768)
+    assert MultiHeadAttention._merge_heads(mha, mha._split_heads(torch.randn(2, 5, 768))).shape == (
+        2,
+        5,
+        768,
+    )
     with pytest.raises(ValueError):
         MultiHeadAttention(100, 12, 0.0)
 

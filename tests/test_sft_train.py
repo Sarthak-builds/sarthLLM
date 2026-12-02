@@ -15,8 +15,15 @@ from sarthllm.sft.dataset import SftDataset, collate_batch
 from sarthllm.sft.decode import greedy_clean, greedy_clean_batch
 from sarthllm.train.checkpoint import list_checkpoints
 
-TINY_MODEL = {"vocab_size": 50257, "context_length": 256, "emb_dim": 16, "n_heads": 2,
-              "n_layers": 2, "drop_rate": 0.0, "qkv_bias": True}
+TINY_MODEL = {
+    "vocab_size": 50257,
+    "context_length": 256,
+    "emb_dim": 16,
+    "n_heads": 2,
+    "n_layers": 2,
+    "drop_rate": 0.0,
+    "qkv_bias": True,
+}
 
 SENTENCES = [
     "The river carried the small boat past the old mill.",
@@ -33,9 +40,17 @@ def make_rows(count, split, seed=0):
     rows = []
     for i in range(count):
         text = " ".join(rng.sample(SENTENCES, 2))
-        rows.append({"task": "spacing", "instruction": "Clean up the spacing.",
-                     "input": text.replace(" ", "  ", 1), "output": text, "noise": {},
-                     "seed": i, "split": split})
+        rows.append(
+            {
+                "task": "spacing",
+                "instruction": "Clean up the spacing.",
+                "input": text.replace(" ", "  ", 1),
+                "output": text,
+                "noise": {},
+                "seed": i,
+                "split": split,
+            }
+        )
     return rows
 
 
@@ -56,12 +71,28 @@ def sft_setup(tmp_path):
     write_jsonl(data_dir / "train.jsonl", make_rows(24, "train"))
     write_jsonl(data_dir / "val.jsonl", make_rows(4, "val", seed=99))
     train_cfg = {
-        "base_weights": None, "base_repo": None, "out_dir": str(tmp_path / "run"),
-        "epochs": 1, "batch_size": 2, "grad_accum_steps": 2, "lr": 1e-3, "min_lr": 1e-4,
-        "warmup_ratio": 0.05, "weight_decay": 0.1, "beta1": 0.9, "beta2": 0.95,
-        "grad_clip": 1.0, "eval_every": 2, "log_every": 1, "checkpoint_every_steps": 1,
-        "checkpoint_every_minutes": 60, "upload_every_minutes": 60, "max_minutes": None,
-        "hf_runs_repo": None, "seed": 7, "max_steps": 3,
+        "base_weights": None,
+        "base_repo": None,
+        "out_dir": str(tmp_path / "run"),
+        "epochs": 1,
+        "batch_size": 2,
+        "grad_accum_steps": 2,
+        "lr": 1e-3,
+        "min_lr": 1e-4,
+        "warmup_ratio": 0.05,
+        "weight_decay": 0.1,
+        "beta1": 0.9,
+        "beta2": 0.95,
+        "grad_clip": 1.0,
+        "eval_every": 2,
+        "log_every": 1,
+        "checkpoint_every_steps": 1,
+        "checkpoint_every_minutes": 60,
+        "upload_every_minutes": 60,
+        "max_minutes": None,
+        "hf_runs_repo": None,
+        "seed": 7,
+        "max_steps": 3,
     }
     config = {"output_dir": str(data_dir), "model": TINY_MODEL, "train": train_cfg}
     return write_config(tmp_path / "sft.yaml", config), Path(train_cfg["out_dir"])
@@ -78,6 +109,7 @@ def with_out_dir(config_path, out_dir):
 
 
 # --- end-to-end run, resume, limits --------------------------------------------------------
+
 
 def test_short_run_writes_checkpoints_best_and_train_metrics(sft_setup):
     config, out_dir = sft_setup
@@ -193,6 +225,7 @@ def test_unknown_override_is_rejected(sft_setup):
 
 # --- schedule and data order ---------------------------------------------------------------
 
+
 def test_warmup_is_sane_for_short_runs():
     assert train.warmup_steps_for(1, 0.05) == 1
     assert train.warmup_steps_for(3, 0.05) == 1
@@ -214,6 +247,7 @@ def test_skipping_micro_batches_matches_the_uninterrupted_order(tmp_path):
 
 
 # --- loss mask -----------------------------------------------------------------------------
+
 
 def test_collate_masks_prompt_and_padding(tmp_path):
     write_jsonl(tmp_path / "t.jsonl", make_rows(3, "train"))
@@ -242,6 +276,7 @@ def test_loss_is_the_mean_over_unmasked_positions_only():
 
 # --- batched decoding ----------------------------------------------------------------------
 
+
 def test_batched_greedy_matches_unbatched():
     torch.manual_seed(1)
     model = SarthLLM(TINY_MODEL).eval()
@@ -253,8 +288,10 @@ def test_batched_greedy_matches_unbatched():
     ]
     expected = [greedy_clean(model, i, t, "cpu", TINY_MODEL["context_length"]) for i, t in items]
     for batch_size in (1, 3, 16):
-        assert greedy_clean_batch(model, items, "cpu", TINY_MODEL["context_length"],
-                                  batch_size) == expected
+        assert (
+            greedy_clean_batch(model, items, "cpu", TINY_MODEL["context_length"], batch_size)
+            == expected
+        )
 
 
 def test_batched_greedy_reports_end_of_text(monkeypatch):
@@ -285,8 +322,10 @@ def test_decode_respects_context_window():
 CORPUS_SENTENCES = [
     f"In year {i} the {noun} of the northern province {verb} across the {place} with great care."
     for i, (noun, verb, place) in enumerate(
-        (n, v, p) for n in ("farmers", "sailors", "scholars", "builders", "weavers")
-        for v in ("walked", "travelled", "marched") for p in ("valley", "coast", "mountains", "plains")
+        (n, v, p)
+        for n in ("farmers", "sailors", "scholars", "builders", "weavers")
+        for v in ("walked", "travelled", "marched")
+        for p in ("valley", "coast", "mountains", "plains")
     )
 ]
 
@@ -303,17 +342,33 @@ def corpus_dir(tmp_path):
     directory = tmp_path / "corpus"
     directory.mkdir()
     (directory / "shard_000.bin").write_bytes(data.tobytes())
-    (directory / "meta.json").write_text(json.dumps({
-        "tokenizer": "gpt2", "dtype": "uint16", "eot_id": 50256, "docs_consumed": 8,
-        "shards": [{"file": "shard_000.bin", "tokens": len(data)}], "total_tokens": len(data)}))
+    (directory / "meta.json").write_text(
+        json.dumps(
+            {
+                "tokenizer": "gpt2",
+                "dtype": "uint16",
+                "eot_id": 50256,
+                "docs_consumed": 8,
+                "shards": [{"file": "shard_000.bin", "tokens": len(data)}],
+                "total_tokens": len(data),
+            }
+        )
+    )
     return directory
 
 
 def build_config(tmp_path, corpus_dir, max_input_tokens):
     config = yaml.safe_load(Path("configs/sft.yaml").read_text())
-    config["source"].update({"data_dir": str(corpus_dir), "max_tokens": 10**9, "test_ratio": 0.2,
-                             "chunk_min_words": 15, "chunk_max_words": 30,
-                             "max_input_tokens": max_input_tokens})
+    config["source"].update(
+        {
+            "data_dir": str(corpus_dir),
+            "max_tokens": 10**9,
+            "test_ratio": 0.2,
+            "chunk_min_words": 15,
+            "chunk_max_words": 30,
+            "max_input_tokens": max_input_tokens,
+        }
+    )
     config["sizes"] = {"train": 40, "val": 10, "test_per_task": 3, "test_identity": 3}
     config["output_dir"] = str(tmp_path / "out")
     return write_config(tmp_path / "build.yaml", config), Path(config["output_dir"])
@@ -326,8 +381,10 @@ def read_split(path):
 def test_train_val_test_share_no_source_text(tmp_path, corpus_dir):
     config, out = build_config(tmp_path, corpus_dir, max_input_tokens=200)
     build_data.main(config, [])
-    sources = [{row["output"].lower() for row in read_split(out / f"{name}.jsonl")}
-               for name in ("train", "val", "test")]
+    sources = [
+        {row["output"].lower() for row in read_split(out / f"{name}.jsonl")}
+        for name in ("train", "val", "test")
+    ]
     assert all(sources)
     assert not sources[0] & sources[1]
     assert not sources[0] & sources[2]
@@ -353,7 +410,8 @@ def test_resume_on_fresh_disk_resets_best_and_trims_metrics(sft_setup, tmp_path)
     config, out_dir = sft_setup
     train.main(config, ["max_minutes=0.0000001"])  # checkpoint at step 1
     (out_dir / "metrics.jsonl").write_text(
-        json.dumps({"step": 1}) + "\n" + json.dumps({"step": 2}) + "\n")  # stale future record
+        json.dumps({"step": 1}) + "\n" + json.dumps({"step": 2}) + "\n"
+    )  # stale future record
     train.main(config, [])
     assert [m["step"] for m in read_metrics(out_dir)] == [1, 2, 3]
     best = torch.load(out_dir / "best.pt", weights_only=True)

@@ -105,10 +105,14 @@ class KaggleCLI:
             return 0
         check_credentials(self.environ)
         if self.runner is subprocess.run and shutil.which("kaggle") is None:
-            raise KaggleError("the `kaggle` CLI is not installed: run `pip install kaggle` (see the runbook).")
+            raise KaggleError(
+                "the `kaggle` CLI is not installed: run `pip install kaggle` (see the runbook)."
+            )
         result = self.runner(command, env=self.environ, check=False)
         if result.returncode != 0:
-            raise KaggleError(f"`kaggle {' '.join(args)}` failed with exit code {result.returncode}")
+            raise KaggleError(
+                f"`kaggle {' '.join(args)}` failed with exit code {result.returncode}"
+            )
         return result.returncode
 
 
@@ -123,7 +127,9 @@ def cmd_push(cli, stage, environ):
         check_credentials(cli.environ)
         build.mkdir(parents=True, exist_ok=True)
         (build / "kernel.py").write_text(render_script(stage), encoding="utf-8", newline="\n")
-        (build / "kernel-metadata.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        (build / "kernel-metadata.json").write_text(
+            json.dumps(meta, indent=2) + "\n", encoding="utf-8"
+        )
     cli.run(["kernels", "push", "-p", str(build)])
 
 
@@ -154,21 +160,29 @@ def cmd_pull(cli, stages, environ):
         cli.run(["kernels", "output", f"{username}/{kernel_slug(stage)}", "-p", str(staging)])
         if cli.dry_run:
             for pattern in PULL_PATTERNS[stage]:
-                print(f"[dry-run] would copy {staging / 'artifacts' / pattern} -> {ROOT / 'artifacts' / pattern}")
+                print(
+                    f"[dry-run] would copy {staging / 'artifacts' / pattern} -> {ROOT / 'artifacts' / pattern}"
+                )
             continue
         copied = copy_outputs(stage, staging, ROOT / "artifacts")
         if not copied:
-            print(f"warning: no expected outputs found for {stage} in {staging} (did the kernel finish?)")
+            print(
+                f"warning: no expected outputs found for {stage} in {staging} (did the kernel finish?)"
+            )
         for path in copied:
             print(f"pulled {path.relative_to(ROOT)}")
 
 
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dry-run", action="store_true", help="print the kaggle commands without running them")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the kaggle commands without running them"
+    )
     # also accepted after the subcommand, e.g. `push sft --dry-run`
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--dry-run", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    common.add_argument(
+        "--dry-run", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     push = sub.add_parser("push", parents=[common], help="render the kernel and push it to Kaggle")
     push.add_argument("stage", choices=STAGES)

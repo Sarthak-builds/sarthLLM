@@ -23,8 +23,7 @@ jobs:
       - run: uv python install 3.11
       - run: uv sync --extra dev
       - run: uv run ruff check .
-      # TODO: enable `ruff format --check .` once the 36 existing files are formatted
-      # (deferred to avoid merge conflicts across parallel PRs).
+      - run: uv run ruff format --check .
       - run: uv run pytest --cov --cov-report=term-missing
 
   web:

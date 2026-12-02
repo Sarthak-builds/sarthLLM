@@ -24,7 +24,7 @@ print("test windows: ", len(test_ds), "| batches:", len(test_loader))
 
 x, y = next(iter(train_loader))
 print(x.shape, y.shape, x.dtype)
-assert (x[:, 1:] == y[:, :-1]).all() 
+assert (x[:, 1:] == y[:, :-1]).all()
 print(decode(x[0, :60].tolist()))
 tiny = TokenShards(D, max_tokens=1000)
 print(next(iter(create_dataloader(Sarthllm_Dataset(tiny, 4, stride=1), 1, shuffle=False)))[0])

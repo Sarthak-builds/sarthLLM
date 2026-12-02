@@ -40,8 +40,9 @@ def chunk_text(text, min_words, max_words):
     return chunks
 
 
-def collect_chunks(shards, indices, rng, min_words, max_words, needed, max_windows,
-                   max_tokens=None, exclude=None):
+def collect_chunks(
+    shards, indices, rng, min_words, max_words, needed, max_windows, max_tokens=None, exclude=None
+):
     """Decodes random windows and cuts them into sentence-aligned clean chunks.
 
     Returns (chunks, used_windows). Chunks longer than max_tokens (GPT-2 tokens) and chunks whose
@@ -75,18 +76,31 @@ def collect_chunks(shards, indices, rng, min_words, max_words, needed, max_windo
 
 def make_example(task, instruction, chunk, rng, noise_cfg, seed):
     if task == "identity":
-        return {"task": task, "instruction": instruction, "input": chunk,
-                "output": chunk, "noise": {}, "seed": seed}
+        return {
+            "task": task,
+            "instruction": instruction,
+            "input": chunk,
+            "output": chunk,
+            "noise": {},
+            "seed": seed,
+        }
     result = corrupt(chunk, task, rng, noise_cfg)
     if result is None:
         return None
     corrupted, params = result
-    return {"task": task, "instruction": instruction, "input": corrupted,
-            "output": chunk, "noise": params, "seed": seed}
+    return {
+        "task": task,
+        "instruction": instruction,
+        "input": corrupted,
+        "output": chunk,
+        "noise": params,
+        "seed": seed,
+    }
 
 
-def generate_examples(count, task_weights, chunks, instructions, noise_cfg, rng, split,
-                      max_input_tokens=None):
+def generate_examples(
+    count, task_weights, chunks, instructions, noise_cfg, rng, split, max_input_tokens=None
+):
     examples = []
     tasks = list(task_weights)
     weights = [task_weights[task] for task in tasks]
@@ -105,8 +119,11 @@ def generate_examples(count, task_weights, chunks, instructions, noise_cfg, rng,
         seed = rng.randrange(2**31)
         example = make_example(task, instruction, chunk, random.Random(seed), noise_cfg, seed)
         # the corrupted input is what the model reads: typos can inflate its token count
-        too_long = (example is not None and max_input_tokens is not None
-                    and len(encode(example["input"])) > max_input_tokens)
+        too_long = (
+            example is not None
+            and max_input_tokens is not None
+            and len(encode(example["input"])) > max_input_tokens
+        )
         if too_long:
             continue
         if example is not None:
@@ -149,41 +166,89 @@ def main(config_path, overrides):
     # between train, val and test (test windows are already held out from pretraining).
     taken = set()
     val_chunks, val_used = collect_chunks(
-        shards, train_windows, rng, min_words, max_words, sizes["val"], max_windows=20000,
+        shards,
+        train_windows,
+        rng,
+        min_words,
+        max_words,
+        sizes["val"],
+        max_windows=20000,
         max_tokens=max_tokens,
     )
     taken |= {chunk.lower() for chunk in val_chunks}
     remaining = [w for w in train_windows if w not in val_used]
     train_chunks, _ = collect_chunks(
-        shards, remaining, rng, min_words, max_words, sizes["train"], max_windows=20000,
-        max_tokens=max_tokens, exclude=taken,
+        shards,
+        remaining,
+        rng,
+        min_words,
+        max_words,
+        sizes["train"],
+        max_windows=20000,
+        max_tokens=max_tokens,
+        exclude=taken,
     )
     taken |= {chunk.lower() for chunk in train_chunks}
     test_needed = sizes["test_per_task"] * len(TASKS) + sizes["test_identity"]
     test_chunks, _ = collect_chunks(
-        shards, test_windows, rng, min_words, max_words, test_needed, max_windows=20000,
-        max_tokens=max_tokens, exclude=taken,
+        shards,
+        test_windows,
+        rng,
+        min_words,
+        max_words,
+        test_needed,
+        max_windows=20000,
+        max_tokens=max_tokens,
+        exclude=taken,
     )
     if not train_chunks or not test_chunks or (sizes["val"] and not val_chunks):
         raise SystemExit("no usable chunks found in the shard data")
 
     train_rows = generate_examples(
-        sizes["train"], config["mix"], train_chunks, config["instructions"],
-        config["noise"], rng, "train", max_tokens,
+        sizes["train"],
+        config["mix"],
+        train_chunks,
+        config["instructions"],
+        config["noise"],
+        rng,
+        "train",
+        max_tokens,
     )
-    val_rows = generate_examples(
-        sizes["val"], config["mix"], val_chunks, config["instructions"],
-        config["noise"], rng, "val", max_tokens,
-    ) if sizes["val"] else []
+    val_rows = (
+        generate_examples(
+            sizes["val"],
+            config["mix"],
+            val_chunks,
+            config["instructions"],
+            config["noise"],
+            rng,
+            "val",
+            max_tokens,
+        )
+        if sizes["val"]
+        else []
+    )
     test_rows = []
     for task in TASKS:
         test_rows += generate_examples(
-            sizes["test_per_task"], {task: 1.0}, test_chunks, config["instructions"],
-            config["noise"], rng, f"test/{task}", max_tokens,
+            sizes["test_per_task"],
+            {task: 1.0},
+            test_chunks,
+            config["instructions"],
+            config["noise"],
+            rng,
+            f"test/{task}",
+            max_tokens,
         )
     test_rows += generate_examples(
-        sizes["test_identity"], {"identity": 1.0}, test_chunks, config["instructions"],
-        config["noise"], rng, "test/identity", max_tokens,
+        sizes["test_identity"],
+        {"identity": 1.0},
+        test_chunks,
+        config["instructions"],
+        config["noise"],
+        rng,
+        "test/identity",
+        max_tokens,
     )
 
     counts = {
@@ -192,9 +257,14 @@ def main(config_path, overrides):
         "test": write_jsonl(out_dir / "test.jsonl", test_rows),
     }
     meta = {
-        "source": source, "sizes": sizes, "mix": config["mix"],
-        "counts": counts, "train_chunks": len(train_chunks), "val_chunks": len(val_chunks),
-        "test_chunks": len(test_chunks), "seed": config["seed"],
+        "source": source,
+        "sizes": sizes,
+        "mix": config["mix"],
+        "counts": counts,
+        "train_chunks": len(train_chunks),
+        "val_chunks": len(val_chunks),
+        "test_chunks": len(test_chunks),
+        "seed": config["seed"],
     }
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2))
     print(f"wrote {counts} to {out_dir}")

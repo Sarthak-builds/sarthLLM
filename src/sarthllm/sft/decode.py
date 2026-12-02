@@ -25,7 +25,7 @@ def greedy_clean(model, instruction, text, device, max_length):
             break
         ids = torch.cat([ids, next_id.view(1, 1)], dim=1)
     model.train(was_training)
-    return decode(ids[0, len(prompt_ids):].tolist()).strip(), saw_eos
+    return decode(ids[0, len(prompt_ids) :].tolist()).strip(), saw_eos
 
 
 @torch.no_grad()
@@ -42,12 +42,14 @@ def greedy_clean_batch(model, items, device, max_length, batch_size=16):
     results = [None] * len(items)
     order = sorted(range(len(items)), key=lambda i: len(prompts[i]))
     for start in range(0, len(order), batch_size):
-        group = order[start:start + batch_size]
+        group = order[start : start + batch_size]
         prompt_lens = torch.tensor([len(prompts[i]) for i in group], device=device)
-        budgets = torch.tensor([decode_budget(len(prompts[i]), max_length) for i in group],
-                               device=device)
-        buffer = torch.zeros((len(group), int((prompt_lens + budgets).max())),
-                             dtype=torch.long, device=device)
+        budgets = torch.tensor(
+            [decode_budget(len(prompts[i]), max_length) for i in group], device=device
+        )
+        buffer = torch.zeros(
+            (len(group), int((prompt_lens + budgets).max())), dtype=torch.long, device=device
+        )
         for row, i in enumerate(group):
             buffer[row, : len(prompts[i])] = torch.tensor(prompts[i], device=device)
         lengths = prompt_lens.clone()
@@ -66,7 +68,7 @@ def greedy_clean_batch(model, items, device, max_length, batch_size=16):
             saw_eos |= stop
             active = write & (lengths - prompt_lens < budgets)
         for row, i in enumerate(group):
-            new_ids = buffer[row, prompt_lens[row]:lengths[row]].tolist()
+            new_ids = buffer[row, prompt_lens[row] : lengths[row]].tolist()
             results[i] = (decode(new_ids).strip(), bool(saw_eos[row]))
     model.train(was_training)
     return results

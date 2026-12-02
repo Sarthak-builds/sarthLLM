@@ -21,8 +21,17 @@ from sarthllm.train.loss import calc_loss_batch, calc_loss_loader
 from sarthllm.train.optim import build_optimizer, get_lr, set_lr
 
 # settings that must not change between a run and its resume: they define the schedule and data order
-LOCKED_KEYS = ["max_tokens", "test_ratio", "tokens_per_step", "max_steps", "peak_lr", "min_lr",
-               "warmup_steps", "weight_decay", "seed"]
+LOCKED_KEYS = [
+    "max_tokens",
+    "test_ratio",
+    "tokens_per_step",
+    "max_steps",
+    "peak_lr",
+    "min_lr",
+    "warmup_steps",
+    "weight_decay",
+    "seed",
+]
 
 
 def load_train_config(config_path, overrides):
@@ -59,7 +68,9 @@ def raise_keyboard_interrupt(signum, frame):
 def make_train_loader(train_ds, micro_batch_size, sequences_done, seed):
     # one fixed shuffled order; resuming just skips the sequences already trained on
     order = torch.randperm(len(train_ds), generator=torch.Generator().manual_seed(seed)).tolist()
-    return create_dataloader(Subset(train_ds, order[sequences_done:]), micro_batch_size, shuffle=False)
+    return create_dataloader(
+        Subset(train_ds, order[sequences_done:]), micro_batch_size, shuffle=False
+    )
 
 
 def check_resume_compatible(checkpoint, tc):
@@ -75,7 +86,9 @@ def check_resume_compatible(checkpoint, tc):
 
 def main(config_path, overrides):
     tc = load_train_config(config_path, overrides)
-    deadline = time.monotonic() + tc["max_runtime_minutes"] * 60  # counted from the start, data loading included
+    deadline = (
+        time.monotonic() + tc["max_runtime_minutes"] * 60
+    )  # counted from the start, data loading included
     signal.signal(signal.SIGTERM, raise_keyboard_interrupt)
     torch.manual_seed(tc["seed"])
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -131,18 +144,27 @@ def main(config_path, overrides):
         return
 
     num_params = sum(p.numel() for p in model.parameters())
-    print(f"device {device} | params {num_params:,} | {tokens_per_step:,} tokens/step | "
-          f"accumulation {grad_accum_steps} | steps {start_step:,} -> {total_steps:,}")
+    print(
+        f"device {device} | params {num_params:,} | {tokens_per_step:,} tokens/step | "
+        f"accumulation {grad_accum_steps} | steps {start_step:,} -> {total_steps:,}"
+    )
 
-    train_iter = iter(make_train_loader(
-        train_ds, tc["micro_batch_size"], start_step * sequences_per_step, tc["seed"]
-    ))
+    train_iter = iter(
+        make_train_loader(
+            train_ds, tc["micro_batch_size"], start_step * sequences_per_step, tc["seed"]
+        )
+    )
 
     def checkpoint_state(completed_steps):
         return {
-            "model": model.state_dict(), "optimizer": optimizer.state_dict(),
-            "scaler": scaler.state_dict(), "step": completed_steps, "tokens_seen": tokens_seen,
-            "best_test_loss": best_test_loss, "model_cfg": cfg, "train_cfg": tc,
+            "model": model.state_dict(),
+            "optimizer": optimizer.state_dict(),
+            "scaler": scaler.state_dict(),
+            "step": completed_steps,
+            "tokens_seen": tokens_seen,
+            "best_test_loss": best_test_loss,
+            "model_cfg": cfg,
+            "train_cfg": tc,
         }
 
     completed_steps = start_step
@@ -161,22 +183,29 @@ def main(config_path, overrides):
                 input_ids, target_ids = next(train_iter)
                 with amp_context(device, use_amp):
                     loss = calc_loss_batch(input_ids, target_ids, model, device)
-                scaler.scale(loss / grad_accum_steps).backward()  # gradients add up across micro-batches
+                scaler.scale(
+                    loss / grad_accum_steps
+                ).backward()  # gradients add up across micro-batches
                 step_loss += loss.detach() / grad_accum_steps
 
             scaler.unscale_(optimizer)  # so clipping sees the true gradient size
             grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), tc["grad_clip"])
             scaler.step(optimizer)
             scaler.update()
-            completed_steps = step + 1  # the weights just changed: count the step before anything can interrupt
+            completed_steps = (
+                step + 1
+            )  # the weights just changed: count the step before anything can interrupt
             tokens_seen += tokens_per_step
 
             train_loss = step_loss.item()  # also waits for the GPU, so the timing below is honest
             if not math.isfinite(train_loss):
                 raise SystemExit(f"loss is {train_loss} at step {completed_steps}: stopping")
             record = {
-                "step": completed_steps, "tokens_seen": tokens_seen, "lr": lr,
-                "train_loss": train_loss, "grad_norm": float(grad_norm),
+                "step": completed_steps,
+                "tokens_seen": tokens_seen,
+                "lr": lr,
+                "train_loss": train_loss,
+                "grad_norm": float(grad_norm),
                 "tokens_per_sec": tokens_per_step / (time.perf_counter() - step_start),
             }
             if device == "cuda":
@@ -185,7 +214,9 @@ def main(config_path, overrides):
             is_eval_step = completed_steps % tc["eval_every"] == 0 or completed_steps == total_steps
             if is_eval_step:
                 with amp_context(device, use_amp):
-                    record["test_loss"] = calc_loss_loader(test_loader, model, device, tc["eval_batches"])
+                    record["test_loss"] = calc_loss_loader(
+                        test_loader, model, device, tc["eval_batches"]
+                    )
                     sample = generate_text(model, tc["sample_prompt"], max_new_tokens=40)
                 if record["test_loss"] < best_test_loss:
                     best_test_loss = record["test_loss"]
@@ -193,28 +224,41 @@ def main(config_path, overrides):
 
             if completed_steps % tc["log_every"] == 0 or is_eval_step:
                 append_jsonl(metrics_path, record)
-                print(f"step {completed_steps:>5}/{total_steps} | loss {train_loss:.3f} | lr {lr:.2e} | "
-                      f"grad {record['grad_norm']:.2f} | {record['tokens_per_sec']:,.0f} tok/s")
+                print(
+                    f"step {completed_steps:>5}/{total_steps} | loss {train_loss:.3f} | lr {lr:.2e} | "
+                    f"grad {record['grad_norm']:.2f} | {record['tokens_per_sec']:,.0f} tok/s"
+                )
             if is_eval_step:
                 print(f"  >> test loss {record['test_loss']:.3f} | sample: {sample!r}")
 
             time_is_up = time.monotonic() > deadline
             minutes_since_save = (time.monotonic() - last_save_time) / 60
-            if minutes_since_save > tc["checkpoint_every_minutes"] or completed_steps == total_steps or time_is_up:
+            if (
+                minutes_since_save > tc["checkpoint_every_minutes"]
+                or completed_steps == total_steps
+                or time_is_up
+            ):
                 save_checkpoint(checkpoint_state(completed_steps), out_dir, completed_steps)
                 last_save_time = time.monotonic()
-                if hub_repo and (time.monotonic() - last_upload_time) / 60 > tc["upload_every_minutes"]:
+                if (
+                    hub_repo
+                    and (time.monotonic() - last_upload_time) / 60 > tc["upload_every_minutes"]
+                ):
                     push_run(out_dir, hub_repo)
                     last_upload_time = time.monotonic()
             if time_is_up:
-                print(f"time limit reached after step {completed_steps}: stopping so the next session can resume")
+                print(
+                    f"time limit reached after step {completed_steps}: stopping so the next session can resume"
+                )
                 break
     except KeyboardInterrupt:
         print(f"interrupted: saving checkpoint at step {completed_steps}")
         save_checkpoint(checkpoint_state(completed_steps), out_dir, completed_steps)
 
     if hub_repo:
-        push_run(out_dir, hub_repo, include_best=True)  # final upload; skips files the Hub already has
+        push_run(
+            out_dir, hub_repo, include_best=True
+        )  # final upload; skips files the Hub already has
 
 
 if __name__ == "__main__":

@@ -22,7 +22,7 @@ class TokenShards:
         total = sum(self.sizes)
         self.total = total if max_tokens is None else min(total, max_tokens)
         self.starts = np.cumsum([0] + self.sizes[:-1])  # global start offset of each shard
-        self._open = {}                                 # shard index -> memmap (opened lazily)
+        self._open = {}  # shard index -> memmap (opened lazily)
 
     def __len__(self):
         return self.total

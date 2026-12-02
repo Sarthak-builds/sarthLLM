@@ -2,10 +2,32 @@
 import re
 
 KEYBOARD_NEIGHBORS = {
-    "q": "wa", "w": "qes", "e": "wrd", "r": "etf", "t": "ryg", "y": "tuh", "u": "yij",
-    "i": "uok", "o": "ipl", "p": "ol", "a": "qsz", "s": "awdx", "d": "sefc", "f": "drgv",
-    "g": "fthb", "h": "gyjn", "j": "hukm", "k": "jilm", "l": "kop", "z": "asx",
-    "x": "zsdc", "c": "xdfv", "v": "cfgb", "b": "vghn", "n": "bhjm", "m": "njk",
+    "q": "wa",
+    "w": "qes",
+    "e": "wrd",
+    "r": "etf",
+    "t": "ryg",
+    "y": "tuh",
+    "u": "yij",
+    "i": "uok",
+    "o": "ipl",
+    "p": "ol",
+    "a": "qsz",
+    "s": "awdx",
+    "d": "sefc",
+    "f": "drgv",
+    "g": "fthb",
+    "h": "gyjn",
+    "j": "hukm",
+    "k": "jilm",
+    "l": "kop",
+    "z": "asx",
+    "x": "zsdc",
+    "c": "xdfv",
+    "v": "cfgb",
+    "b": "vghn",
+    "n": "bhjm",
+    "m": "njk",
 }
 PUNCTUATION = set('.,;:!?"“”()[]')
 
@@ -26,7 +48,8 @@ def corrupt_punctuation(text, rng, cfg):
     variant = _choose(rng, cfg["variants"])
     if variant in ("punct_only", "both"):
         kept = [
-            char for i, char in enumerate(text)
+            char
+            for i, char in enumerate(text)
             # numbers keep their dots, commas and colons: 3.14, 1,000, 10:30
             if not (char in PUNCTUATION and not (char in ".,:" and _between_digits(text, i)))
         ]
@@ -106,7 +129,11 @@ def corrupt_spacing(text, rng, cfg):
     return result, {"strength": round(strength, 3)}
 
 
-CORRUPTORS = {"punctuation": corrupt_punctuation, "typos": corrupt_typos, "spacing": corrupt_spacing}
+CORRUPTORS = {
+    "punctuation": corrupt_punctuation,
+    "typos": corrupt_typos,
+    "spacing": corrupt_spacing,
+}
 COMBINED_ORDER = ["typos", "punctuation", "spacing"]
 
 

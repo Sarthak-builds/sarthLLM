@@ -29,9 +29,14 @@ def make_setup(tmp_path, docs_per_file=(6, 6), **overrides):
         texts = [f"f{index}d{i}" + "x" * 8 for i in range(count)]  # 12 chars -> 13 tokens each
         pq.write_table(pa.table({"text": texts}), raw / f"part_{index}.parquet")
     cfg = {
-        "raw_dir": str(raw), "text_field": "text", "out_dir": str(tmp_path / "out"),
-        "shard_tokens": 26, "target_tokens": 10_000, "min_chars": 5,
-        "batch_docs": 2, "num_threads": 1,
+        "raw_dir": str(raw),
+        "text_field": "text",
+        "out_dir": str(tmp_path / "out"),
+        "shard_tokens": 26,
+        "target_tokens": 10_000,
+        "min_chars": 5,
+        "batch_docs": 2,
+        "num_threads": 1,
     }
     cfg.update(overrides)
     path = tmp_path / "data.yaml"
@@ -58,7 +63,9 @@ def test_writes_shards_and_consistent_meta(tmp_path):
     for shard in meta["shards"]:
         assert (out / shard["file"]).stat().st_size == shard["tokens"] * 2
     assert sum(s["tokens"] for s in meta["shards"]) == meta["total_tokens"]
-    assert [s["file"] for s in meta["shards"]] == [f"shard_{i:03d}.bin" for i in range(len(meta["shards"]))]
+    assert [s["file"] for s in meta["shards"]] == [
+        f"shard_{i:03d}.bin" for i in range(len(meta["shards"]))
+    ]
     tokens = read_all_tokens(out)
     assert int((tokens == EOT).sum()) == 12  # every doc ends with EOT
     assert tokens.dtype == np.uint16
@@ -67,8 +74,9 @@ def test_writes_shards_and_consistent_meta(tmp_path):
 def test_short_docs_are_dropped(tmp_path):
     raw = tmp_path / "raw"
     raw.mkdir(parents=True)
-    pq.write_table(pa.table({"text": ["tiny", "long enough doc", "no", "another long doc"]}),
-                   raw / "a.parquet")
+    pq.write_table(
+        pa.table({"text": ["tiny", "long enough doc", "no", "another long doc"]}), raw / "a.parquet"
+    )
     cfg, out = make_setup_existing(tmp_path, raw)
     build_shards.main(cfg)
     meta = load_meta(out)
@@ -78,9 +86,14 @@ def test_short_docs_are_dropped(tmp_path):
 
 def make_setup_existing(tmp_path, raw):
     cfg = {
-        "raw_dir": str(raw), "text_field": "text", "out_dir": str(tmp_path / "out"),
-        "shard_tokens": 1000, "target_tokens": 10_000, "min_chars": 5,
-        "batch_docs": 2, "num_threads": 1,
+        "raw_dir": str(raw),
+        "text_field": "text",
+        "out_dir": str(tmp_path / "out"),
+        "shard_tokens": 1000,
+        "target_tokens": 10_000,
+        "min_chars": 5,
+        "batch_docs": 2,
+        "num_threads": 1,
     }
     path = tmp_path / "data.yaml"
     path.write_text(yaml.safe_dump(cfg))

@@ -14,8 +14,12 @@ def tiny_shards(tmp_path):
         (tmp_path / f"shard_{index:03d}.bin").write_bytes(values.tobytes())
         tokens.append({"file": f"shard_{index:03d}.bin", "tokens": size})
     meta = {
-        "tokenizer": "gpt2", "dtype": "uint16", "eot_id": 50256,
-        "docs_consumed": 0, "shards": tokens, "total_tokens": sum(sizes),
+        "tokenizer": "gpt2",
+        "dtype": "uint16",
+        "eot_id": 50256,
+        "docs_consumed": 0,
+        "shards": tokens,
+        "total_tokens": sum(sizes),
     }
     (tmp_path / "meta.json").write_text(json.dumps(meta))
     return tmp_path

@@ -13,8 +13,13 @@ from sarthllm.model.llm import SarthLLM
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "serve_frontend.py"
 TINY = {
-    "vocab_size": 50257, "context_length": 128, "emb_dim": 16, "n_heads": 2,
-    "n_layers": 1, "drop_rate": 0.0, "qkv_bias": True,
+    "vocab_size": 50257,
+    "context_length": 128,
+    "emb_dim": 16,
+    "n_heads": 2,
+    "n_layers": 1,
+    "drop_rate": 0.0,
+    "qkv_bias": True,
 }
 
 
@@ -37,10 +42,13 @@ def server(tmp_path_factory):
     torch.save({**checkpoint, "step": 9}, root / "sft.pt")
 
     serve.FRONTEND = dist
-    serve.STATE.update({
-        "cfg": TINY, "cors_origin": None,
-        "weights": {"pretrain": str(root / "pre.pt"), "sft": str(root / "sft.pt")},
-    })
+    serve.STATE.update(
+        {
+            "cfg": TINY,
+            "cors_origin": None,
+            "weights": {"pretrain": str(root / "pre.pt"), "sft": str(root / "sft.pt")},
+        }
+    )
     httpd = serve.make_server("127.0.0.1", 0)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}", serve
@@ -84,28 +92,33 @@ def test_generate_pretrain_and_sft_modes(server):
 
 def test_sft_prompt_uses_alpaca_template(server):
     _, serve = server
-    mode, prompt, _ = serve.parse_request({"mode": "sft", "task": "identity", "input": "Clean text."})
+    mode, prompt, _ = serve.parse_request(
+        {"mode": "sft", "task": "identity", "input": "Clean text."}
+    )
     assert mode == "sft"
     assert "### Instruction:\n" in prompt and "### Input:\nClean text.\n\n### Response:\n" in prompt
 
 
-@pytest.mark.parametrize("body", [
-    {"prompt": ""},
-    {"prompt": "   "},
-    {"prompt": "x" * 801},
-    {"prompt": 5},
-    {"prompt": "hi", "max_new_tokens": 0},
-    {"prompt": "hi", "max_new_tokens": 65},
-    {"prompt": "hi", "max_new_tokens": "many"},
-    {"prompt": "hi", "temperature": 2},
-    {"prompt": "hi", "temperature": "nan"},
-    {"prompt": "hi", "top_k": 0},
-    {"prompt": "hi", "top_k": 201},
-    {"prompt": "hi", "mode": "rlhf"},
-    {"mode": "sft", "task": "poetry", "input": "x"},
-    {"mode": "sft", "task": "typos", "input": ""},
-    {"mode": "sft", "task": "typos", "input": "x" * 801},
-])
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"prompt": ""},
+        {"prompt": "   "},
+        {"prompt": "x" * 801},
+        {"prompt": 5},
+        {"prompt": "hi", "max_new_tokens": 0},
+        {"prompt": "hi", "max_new_tokens": 65},
+        {"prompt": "hi", "max_new_tokens": "many"},
+        {"prompt": "hi", "temperature": 2},
+        {"prompt": "hi", "temperature": "nan"},
+        {"prompt": "hi", "top_k": 0},
+        {"prompt": "hi", "top_k": 201},
+        {"prompt": "hi", "mode": "rlhf"},
+        {"mode": "sft", "task": "poetry", "input": "x"},
+        {"mode": "sft", "task": "typos", "input": ""},
+        {"mode": "sft", "task": "typos", "input": "x" * 801},
+    ],
+)
 def test_validation_errors_are_json_400(server, body):
     base, _ = server
     status, data = generate(base, **body)
@@ -165,10 +178,18 @@ def test_spa_fallback_and_assets(server):
     assert b"app.js" not in call(base, "/assets")[1]
 
 
-@pytest.mark.parametrize("path", [
-    "/../secret.txt", "/%2e%2e/secret.txt", "/..%2fsecret.txt", "/../../etc/passwd",
-    "/%2e%2e%2f%2e%2e%2fetc/passwd", "/..%5csecret.txt", "/assets/..%5c..%5csecret.txt",
-])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/../secret.txt",
+        "/%2e%2e/secret.txt",
+        "/..%2fsecret.txt",
+        "/../../etc/passwd",
+        "/%2e%2e%2f%2e%2e%2fetc/passwd",
+        "/..%5csecret.txt",
+        "/assets/..%5c..%5csecret.txt",
+    ],
+)
 def test_path_traversal_rejected(server, path):
     base, _ = server
     # raw socket-style request so the client does not normalise the dots away
@@ -186,13 +207,16 @@ def test_path_traversal_rejected(server, path):
 
 def test_non_json_content_type_rejected(server):
     base, _ = server
-    status, payload, _ = call(base, "/api/generate", raw=b'{"prompt":"hi"}',
-                              headers={"Content-Type": "text/plain"})
+    status, payload, _ = call(
+        base, "/api/generate", raw=b'{"prompt":"hi"}', headers={"Content-Type": "text/plain"}
+    )
     assert status == 415 and "error" in json.loads(payload)
 
 
 def test_sft_input_too_long_for_context_is_400(server):
     _, serve = server
     with pytest.raises(serve.ApiError) as info:
-        serve.run_generation("sft", "word " * 400, {"max_new_tokens": 8, "temperature": 0.0, "top_k": 5})
+        serve.run_generation(
+            "sft", "word " * 400, {"max_new_tokens": 8, "temperature": 0.0, "top_k": 5}
+        )
     assert info.value.status == 400

@@ -48,8 +48,9 @@ class MultiHeadAttention(nn.Module):
             values = torch.cat([past_kv[1], values], dim=2)
             mask = None  # a single new token may see everything before it
             if new_len > 1:
-                mask = torch.ones(new_len, past_len + new_len, dtype=torch.bool,
-                                  device=queries.device).tril(diagonal=past_len)
+                mask = torch.ones(
+                    new_len, past_len + new_len, dtype=torch.bool, device=queries.device
+                ).tril(diagonal=past_len)
             per_head_context = F.scaled_dot_product_attention(
                 queries, keys, values, attn_mask=mask, dropout_p=0.0
             )

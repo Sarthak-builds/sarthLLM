@@ -8,11 +8,11 @@ import torch
 def _atomic_save(obj, path):
     tmp_path = Path(str(path) + ".tmp")
     torch.save(obj, tmp_path)
-    os.replace(tmp_path, path) 
+    os.replace(tmp_path, path)
 
 
 def list_checkpoints(out_dir):
-    return sorted(Path(out_dir).glob("ckpt_*.pt"))  
+    return sorted(Path(out_dir).glob("ckpt_*.pt"))
 
 
 def save_checkpoint(state, out_dir, step, keep_last=2):

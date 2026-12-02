@@ -21,8 +21,17 @@ from sarthllm.train.hub_sync import pull_latest, push_run
 from sarthllm.train.optim import build_optimizer, get_lr, set_lr
 
 # settings that define the schedule and data order: they must not change between a run and its resume
-LOCKED_KEYS = ["epochs", "batch_size", "grad_accum_steps", "lr", "min_lr", "warmup_ratio",
-               "weight_decay", "max_steps", "seed"]
+LOCKED_KEYS = [
+    "epochs",
+    "batch_size",
+    "grad_accum_steps",
+    "lr",
+    "min_lr",
+    "warmup_ratio",
+    "weight_decay",
+    "max_steps",
+    "seed",
+]
 
 
 def load_sft_config(path, overrides):
@@ -96,7 +105,7 @@ def batch_indices(num_examples, batch_size, epoch, seed):
     """Shuffled full batches of one epoch; a fixed function of (epoch, seed) so resume can skip ahead."""
     order = torch.randperm(num_examples, generator=torch.Generator().manual_seed(seed + epoch))
     order = order.tolist()
-    return [order[i:i + batch_size] for i in range(0, num_examples - batch_size + 1, batch_size)]
+    return [order[i : i + batch_size] for i in range(0, num_examples - batch_size + 1, batch_size)]
 
 
 def micro_batches(dataset, batch_size, epochs, seed, start_micro=0):
@@ -134,8 +143,11 @@ def trim_metrics(path, last_step):
     """Drops records past the resumed step: those steps are about to be trained and logged again."""
     if not path.exists():
         return
-    kept = [line for line in path.read_text().splitlines()
-            if line.strip() and json.loads(line)["step"] <= last_step]
+    kept = [
+        line
+        for line in path.read_text().splitlines()
+        if line.strip() and json.loads(line)["step"] <= last_step
+    ]
     path.write_text("".join(line + "\n" for line in kept))
 
 
@@ -146,8 +158,16 @@ def finite_or_none(value):
 def save_best(model, out_dir, step, val_loss, model_cfg, tc):
     path = Path(out_dir) / "best.pt"
     tmp = Path(str(path) + ".tmp")
-    torch.save({"model": model.state_dict(), "step": step, "val_loss": val_loss,
-                "model_cfg": model_cfg, "sft_cfg": tc}, tmp)
+    torch.save(
+        {
+            "model": model.state_dict(),
+            "step": step,
+            "val_loss": val_loss,
+            "model_cfg": model_cfg,
+            "sft_cfg": tc,
+        },
+        tmp,
+    )
     os.replace(tmp, path)
     return path
 
@@ -199,8 +219,10 @@ def run(config_path, overrides):
     if tc.get("max_steps"):
         total_steps = min(total_steps, tc["max_steps"])
     warmup_steps = warmup_steps_for(total_steps, tc["warmup_ratio"])
-    val_batches = [collate_batch(val_ds.rows_slice(i, i + batch_size))
-                   for i in range(0, len(val_ds), batch_size)]
+    val_batches = [
+        collate_batch(val_ds.rows_slice(i, i + batch_size))
+        for i in range(0, len(val_ds), batch_size)
+    ]
 
     start_step, best_val = 0, float("inf")
     checkpoint = load_latest_checkpoint(out_dir, device)
@@ -228,15 +250,23 @@ def run(config_path, overrides):
     if start_step >= total_steps:
         print("training already finished")
         return
-    print(f"device {device} | train {len(train_ds)} | val {len(val_ds)} | accumulation {accum} | "
-          f"steps {start_step} -> {total_steps}")
+    print(
+        f"device {device} | train {len(train_ds)} | val {len(val_ds)} | accumulation {accum} | "
+        f"steps {start_step} -> {total_steps}"
+    )
 
     train_iter = micro_batches(train_ds, batch_size, tc["epochs"], tc["seed"], start_step * accum)
 
     def checkpoint_state(completed_steps):
-        return {"model": model.state_dict(), "optimizer": optimizer.state_dict(),
-                "scaler": scaler.state_dict(), "step": completed_steps,
-                "best_val_loss": best_val, "model_cfg": model_cfg, "sft_cfg": tc}
+        return {
+            "model": model.state_dict(),
+            "optimizer": optimizer.state_dict(),
+            "scaler": scaler.state_dict(),
+            "step": completed_steps,
+            "best_val_loss": best_val,
+            "model_cfg": model_cfg,
+            "sft_cfg": tc,
+        }
 
     completed = start_step
     last_save, last_upload = time.monotonic(), time.monotonic()
@@ -257,14 +287,20 @@ def run(config_path, overrides):
             grad_norm = float(torch.nn.utils.clip_grad_norm_(model.parameters(), tc["grad_clip"]))
             scaler.step(optimizer)
             scaler.update()
-            completed = step + 1  # weights just changed: count the step before anything can interrupt
+            completed = (
+                step + 1
+            )  # weights just changed: count the step before anything can interrupt
 
             if not math.isfinite(step_loss):
                 raise SystemExit(f"loss is {step_loss} at step {completed}: stopping")
             is_eval = completed % tc["eval_every"] == 0 or completed == total_steps
             is_log = completed % tc["log_every"] == 0 or is_eval
-            record = {"step": completed, "train_loss": step_loss, "lr": lr,
-                      "grad_norm": finite_or_none(grad_norm)}
+            record = {
+                "step": completed,
+                "train_loss": step_loss,
+                "lr": lr,
+                "grad_norm": finite_or_none(grad_norm),
+            }
             if is_eval and len(val_ds):
                 record["val_loss"] = evaluate_loss(model, val_batches, device, use_amp)
                 if record["val_loss"] < best_val:
@@ -273,26 +309,31 @@ def run(config_path, overrides):
                     print(f"  >> saved {out_dir / 'best.pt'}")
             if is_log:
                 append_jsonl(metrics_path, record)
-                print(f"step {completed}/{total_steps} | loss {step_loss:.4f} | lr {lr:.2e} | "
-                      f"grad {grad_norm:.2f}")
+                print(
+                    f"step {completed}/{total_steps} | loss {step_loss:.4f} | lr {lr:.2e} | "
+                    f"grad {grad_norm:.2f}"
+                )
             if "val_loss" in record:
                 print(f"  >> val loss {record['val_loss']:.4f}")
 
             time_is_up = deadline is not None and time.monotonic() > deadline
             every_steps = tc.get("checkpoint_every_steps")
-            save_due = (
-                (time.monotonic() - last_save) / 60 > tc.get("checkpoint_every_minutes", 10)
-                or bool(every_steps and completed % every_steps == 0)
-            )
+            save_due = (time.monotonic() - last_save) / 60 > tc.get(
+                "checkpoint_every_minutes", 10
+            ) or bool(every_steps and completed % every_steps == 0)
             if save_due or completed == total_steps or time_is_up:
                 save_checkpoint(checkpoint_state(completed), out_dir, completed)
                 last_save = time.monotonic()
-                upload_due = (time.monotonic() - last_upload) / 60 > tc.get("upload_every_minutes", 20)
+                upload_due = (time.monotonic() - last_upload) / 60 > tc.get(
+                    "upload_every_minutes", 20
+                )
                 if hub_repo and upload_due:
                     push_run(out_dir, hub_repo)  # never raises
                     last_upload = time.monotonic()
             if time_is_up:
-                print(f"time limit reached after step {completed}: stopping so the next session can resume")
+                print(
+                    f"time limit reached after step {completed}: stopping so the next session can resume"
+                )
                 break
     except KeyboardInterrupt:
         print(f"interrupted: saving checkpoint at step {completed}")

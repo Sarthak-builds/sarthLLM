@@ -24,7 +24,7 @@ def iter_texts(paths, text_field, skip=0):
             if seen + len(col) <= skip:
                 seen += len(col)
                 continue
-            yield from col[max(0, skip - seen):]
+            yield from col[max(0, skip - seen) :]
             seen += len(col)
 
 
@@ -52,8 +52,12 @@ def main(cfg_path):
         meta = json.loads(meta_path.read_text())
     else:
         meta = {
-            "tokenizer": "gpt2", "dtype": "uint16", "eot_id": EOT_ID,
-            "docs_consumed": 0, "shards": [], "total_tokens": 0,
+            "tokenizer": "gpt2",
+            "dtype": "uint16",
+            "eot_id": EOT_ID,
+            "docs_consumed": 0,
+            "shards": [],
+            "total_tokens": 0,
         }
 
     target = cfg["target_tokens"]

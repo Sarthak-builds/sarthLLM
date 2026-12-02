@@ -54,6 +54,7 @@ def install(monkeypatch):
     def _install(api):
         monkeypatch.setattr(hub_sync, "HfApi", lambda: api)
         return api
+
     return _install
 
 
@@ -68,6 +69,7 @@ def make_run(tmp_path, steps=(10,), metrics=True, best=False):
 
 
 # --- retries -----------------------------------------------------------------------------------
+
 
 def test_with_retries_backs_off_exponentially_then_succeeds(no_sleep):
     outcomes = iter([ValueError("a"), ValueError("b"), "ok"])
@@ -92,6 +94,7 @@ def test_with_retries_raises_after_last_attempt(no_sleep):
 
 
 # --- push_run ----------------------------------------------------------------------------------
+
 
 def test_push_uploads_newest_checkpoint_and_metrics_and_prunes_old(tmp_path, install, no_sleep):
     api = install(FakeApi(remote=["ckpt_000005.pt", "metrics.jsonl"]))
@@ -151,13 +154,16 @@ def test_squash_failure_is_harmless(tmp_path, install, no_sleep):
 
 # --- pull_latest -------------------------------------------------------------------------------
 
+
 def test_pull_with_bad_token_fails_loudly(tmp_path, install, no_sleep):
     install(FakeApi(fail_whoami=True))
     with pytest.raises(PermissionError):
         hub_sync.pull_latest(tmp_path, "me/runs")
 
 
-def test_pull_creates_private_repo_and_starts_fresh_when_empty(tmp_path, install, no_sleep, monkeypatch):
+def test_pull_creates_private_repo_and_starts_fresh_when_empty(
+    tmp_path, install, no_sleep, monkeypatch
+):
     api = install(FakeApi())
     downloads = []
     monkeypatch.setattr(hub_sync, "hf_hub_download", lambda *a, **k: downloads.append(a))

@@ -71,8 +71,8 @@ mha = MultiHeadAttention(emb_dim=768, num_heads=12, dropout_rate=0.0, qkv_bias=T
 
 ```python
 queries = self._split_heads(self.W_query(hidden_states))
-keys    = self._split_heads(self.W_key(hidden_states))
-values  = self._split_heads(self.W_value(hidden_states))
+keys = self._split_heads(self.W_key(hidden_states))
+values = self._split_heads(self.W_value(hidden_states))
 
 attn_dropout_p = self.dropout_rate if self.training else 0.0
 per_head_context = F.scaled_dot_product_attention(
@@ -111,7 +111,7 @@ Normalises each token's embedding across the feature dimension, then applies a l
 and shift.
 
 ```python
-hidden_fp32 = hidden_states.float()      # stats in fp32 so fp16 does not overflow
+hidden_fp32 = hidden_states.float()  # stats in fp32 so fp16 does not overflow
 variance = hidden_fp32.var(dim=-1, keepdim=True, unbiased=False)
 normalized = (hidden_fp32 - mean) / torch.sqrt(variance + self.eps)
 return (self.weight * normalized + self.bias).to(hidden_states.dtype)
@@ -165,7 +165,7 @@ Stacks the two sublayers, each wrapped in its own `Residual`:
 ```python
 self.layers = nn.Sequential(
     Residual(nn.Sequential(LayerNorm(emb_dim), MultiHeadAttention(...), nn.Dropout(dropout_rate))),
-    Residual(nn.Sequential(LayerNorm(emb_dim), FeedForward(emb_dim),          nn.Dropout(dropout_rate))),
+    Residual(nn.Sequential(LayerNorm(emb_dim), FeedForward(emb_dim), nn.Dropout(dropout_rate))),
 )
 ```
 

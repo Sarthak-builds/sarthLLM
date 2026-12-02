@@ -29,12 +29,12 @@ def test_loss_mask_only_covers_response():
     prompt_len = len(encode(build_prompt(instruction, source)))
     assert len(input_ids) == len(labels)
     assert labels[: prompt_len - 1] == [-100] * (prompt_len - 1)
-    assert labels[prompt_len - 1:] == encode(target) + [EOT_ID]
+    assert labels[prompt_len - 1 :] == encode(target) + [EOT_ID]
     # the unmasked labels are exactly the shifted continuation
     full = encode(build_prompt(instruction, source)) + encode(target) + [EOT_ID]
     unmasked = [i for i, label in enumerate(labels) if label != -100]
     assert [full[i + 1] for i in unmasked] == [labels[i] for i in unmasked]
-    assert decode(labels[prompt_len - 1: -1]) == target
+    assert decode(labels[prompt_len - 1 : -1]) == target
 
 
 def test_encode_example_rejects_long_sequences():
@@ -43,12 +43,26 @@ def test_encode_example_rejects_long_sequences():
 
 NOISE_CONFIG = {
     "punctuation": {"variants": {"lower_only": 0.2, "punct_only": 0.3, "both": 0.5}},
-    "typos": {"rate": [0.01, 0.08],
-              "ops": {"swap": 0.25, "delete": 0.25, "insert": 0.15,
-                      "substitute": 0.25, "duplicate": 0.10}},
-    "spacing": {"strength": [0.05, 0.30],
-                "ops": {"merge": 0.35, "split": 0.25, "double_space": 0.15,
-                        "line_break": 0.15, "hyphen_break": 0.10}},
+    "typos": {
+        "rate": [0.01, 0.08],
+        "ops": {
+            "swap": 0.25,
+            "delete": 0.25,
+            "insert": 0.15,
+            "substitute": 0.25,
+            "duplicate": 0.10,
+        },
+    },
+    "spacing": {
+        "strength": [0.05, 0.30],
+        "ops": {
+            "merge": 0.35,
+            "split": 0.25,
+            "double_space": 0.15,
+            "line_break": 0.15,
+            "hyphen_break": 0.10,
+        },
+    },
     "combined": {"num_ops": [2, 3]},
 }
 
@@ -85,8 +99,20 @@ def test_levenshtein_and_cer():
 def test_failure_detection():
     assert has_repetition_loop("a b c a b c a b c")
     assert not has_repetition_loop("the cat sat on the mat")
-    assert summarize([{"prediction": "x", "reference": "y", "source": "y",
-                       "task": "typos", "saw_eos": False}])["failure_rate"] == 1.0
+    assert (
+        summarize(
+            [
+                {
+                    "prediction": "x",
+                    "reference": "y",
+                    "source": "y",
+                    "task": "typos",
+                    "saw_eos": False,
+                }
+            ]
+        )["failure_rate"]
+        == 1.0
+    )
 
 
 def test_rule_based_spacing_fix():

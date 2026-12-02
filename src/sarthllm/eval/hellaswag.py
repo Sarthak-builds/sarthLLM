@@ -18,8 +18,13 @@ def _download_examples(path):
     parquet = hf_hub_download(HELLASWAG_REPO, HELLASWAG_PARQUET, repo_type="dataset")
     rows = pq.read_table(parquet).to_pylist()
     examples = [
-        {"ctx": row["ctx"], "endings": row["endings"], "label": int(row["label"]),
-         "activity_label": row["activity_label"], "source_id": row["source_id"]}
+        {
+            "ctx": row["ctx"],
+            "endings": row["endings"],
+            "label": int(row["label"]),
+            "activity_label": row["activity_label"],
+            "source_id": row["source_id"],
+        }
         for row in rows
     ]
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -52,7 +57,9 @@ def score_endings(model, example, device):
     total_scores, mean_scores = [], []
     start = len(context_ids)
     for row, ending_ids in enumerate(ending_ids_list):
-        positions = torch.arange(start - 1, start - 1 + len(ending_ids), device=device)  # position t predicts token t+1
+        positions = torch.arange(
+            start - 1, start - 1 + len(ending_ids), device=device
+        )  # position t predicts token t+1
         targets = torch.tensor(ending_ids, device=device)
         token_log_probs = log_probs[row, positions, targets]
         total_scores.append(token_log_probs.sum().item())
@@ -79,6 +86,10 @@ def evaluate_hellaswag(model, examples, device):
         correct_token += int(max(range(4), key=mean_scores.__getitem__) == label)
         correct_bytes += int(max(range(4), key=byte_scores.__getitem__) == label)
     n = len(examples)
-    return {"acc": correct / n, "acc_norm": correct_token / n,
-            "acc_norm_token": correct_token / n, "acc_norm_bytes": correct_bytes / n,
-            "n_examples": n}
+    return {
+        "acc": correct / n,
+        "acc_norm": correct_token / n,
+        "acc_norm_token": correct_token / n,
+        "acc_norm_bytes": correct_bytes / n,
+        "n_examples": n,
+    }

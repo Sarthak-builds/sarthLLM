@@ -23,8 +23,16 @@ def _pick_next(logits, input_ids, temperature, top_k, repetition_penalty):
 
 
 @torch.no_grad()
-def generate(model, input_ids, max_new_tokens, temperature=0.0, top_k=None, eos_id=None,
-             repetition_penalty=1.0, use_cache=True):
+def generate(
+    model,
+    input_ids,
+    max_new_tokens,
+    temperature=0.0,
+    top_k=None,
+    eos_id=None,
+    repetition_penalty=1.0,
+    use_cache=True,
+):
     """Appends up to max_new_tokens tokens to every row of input_ids.
 
     eos_id: a row stops at its first eos (the eos is kept, later positions are padded with eos, so callers trim at the
@@ -59,12 +67,20 @@ def generate(model, input_ids, max_new_tokens, temperature=0.0, top_k=None, eos_
     return input_ids
 
 
-def generate_text(model, prompt, max_new_tokens=50, temperature=0.8, top_k=50,
-                  repetition_penalty=1.0):
+def generate_text(
+    model, prompt, max_new_tokens=50, temperature=0.8, top_k=50, repetition_penalty=1.0
+):
     device = next(model.parameters()).device
     input_ids = torch.tensor([encode(prompt)], device=device)
-    output_ids = generate(model, input_ids, max_new_tokens, temperature, top_k, eos_id=EOT_ID,
-                          repetition_penalty=repetition_penalty)
+    output_ids = generate(
+        model,
+        input_ids,
+        max_new_tokens,
+        temperature,
+        top_k,
+        eos_id=EOT_ID,
+        repetition_penalty=repetition_penalty,
+    )
     prompt_len = input_ids.shape[1]
     tokens = output_ids[0].tolist()
     if EOT_ID in tokens[prompt_len:]:

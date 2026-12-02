@@ -11,11 +11,13 @@ def levenshtein(a, b):
     for i, char_a in enumerate(a, 1):
         current = [i]
         for j, char_b in enumerate(b, 1):
-            current.append(min(
-                previous[j] + 1,
-                current[j - 1] + 1,
-                previous[j - 1] + (char_a != char_b),
-            ))
+            current.append(
+                min(
+                    previous[j] + 1,
+                    current[j - 1] + 1,
+                    previous[j - 1] + (char_a != char_b),
+                )
+            )
         previous = current
     return previous[-1]
 
@@ -34,9 +36,10 @@ def has_repetition_loop(text, n=3, repeats=3):
     words = text.split()
     for size in range(1, n + 1):
         for start in range(len(words) - size * repeats + 1):
-            block = words[start:start + size]
-            if all(words[start + k * size:start + (k + 1) * size] == block
-                   for k in range(repeats)):
+            block = words[start : start + size]
+            if all(
+                words[start + k * size : start + (k + 1) * size] == block for k in range(repeats)
+            ):
                 return True
     return False
 
@@ -63,17 +66,21 @@ def summarize(pairs):
     exact = sum(p["prediction"].strip() == p["reference"].strip() for p in pairs) / n
     cer = sum(char_error_rate(p["prediction"], p["reference"]) for p in pairs) / n
     numbers = sum(digits(p["prediction"]) == digits(p["source"]) for p in pairs) / n
-    failures = sum(is_failure(p["prediction"], p["reference"], p.get("saw_eos", True))
-                   for p in pairs) / n
+    failures = (
+        sum(is_failure(p["prediction"], p["reference"], p.get("saw_eos", True)) for p in pairs) / n
+    )
     result = {
-        "n": n, "exact_match": exact, "cer": cer,
-        "number_preservation": numbers, "failure_rate": failures,
+        "n": n,
+        "exact_match": exact,
+        "cer": cer,
+        "number_preservation": numbers,
+        "failure_rate": failures,
     }
     identity = [p for p in pairs if p["task"] == "identity"]
     if identity:
-        result["over_edit_rate"] = (
-            sum(p["prediction"].strip() != p["source"].strip() for p in identity) / len(identity)
-        )
+        result["over_edit_rate"] = sum(
+            p["prediction"].strip() != p["source"].strip() for p in identity
+        ) / len(identity)
     return result
 
 
@@ -82,8 +89,13 @@ def evaluate_rows(rows, predictions, saw_eos=None):
     by_task = {}
     for task in TASKS:
         pairs = [
-            {"prediction": prediction, "reference": row["output"], "source": row["input"],
-             "task": row["task"], "saw_eos": eos}
+            {
+                "prediction": prediction,
+                "reference": row["output"],
+                "source": row["input"],
+                "task": row["task"],
+                "saw_eos": eos,
+            }
             for row, prediction, eos in zip(rows, predictions, saw_eos)
             if row["task"] == task
         ]
@@ -91,18 +103,33 @@ def evaluate_rows(rows, predictions, saw_eos=None):
             by_task[task] = summarize(pairs)
 
     all_pairs = [
-        {"prediction": prediction, "reference": row["output"], "source": row["input"],
-         "task": row["task"], "saw_eos": eos}
+        {
+            "prediction": prediction,
+            "reference": row["output"],
+            "source": row["input"],
+            "task": row["task"],
+            "saw_eos": eos,
+        }
         for row, prediction, eos in zip(rows, predictions, saw_eos)
     ]
     copy_pairs = [
-        {"prediction": row["input"], "reference": row["output"], "source": row["input"],
-         "task": row["task"], "saw_eos": True}
+        {
+            "prediction": row["input"],
+            "reference": row["output"],
+            "source": row["input"],
+            "task": row["task"],
+            "saw_eos": True,
+        }
         for row in rows
     ]
     rule_pairs = [
-        {"prediction": rule_based_fix(row["task"], row["input"]), "reference": row["output"],
-         "source": row["input"], "task": row["task"], "saw_eos": True}
+        {
+            "prediction": rule_based_fix(row["task"], row["input"]),
+            "reference": row["output"],
+            "source": row["input"],
+            "task": row["task"],
+            "saw_eos": True,
+        }
         for row in rows
     ]
     return {

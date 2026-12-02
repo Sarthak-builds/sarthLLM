@@ -6,6 +6,7 @@ setup:
 
 lint:
 	uv run ruff check .
+	uv run ruff format --check .
 	npm run web:lint
 
 fmt:

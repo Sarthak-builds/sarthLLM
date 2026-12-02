@@ -40,8 +40,11 @@ def main(config_path, data_path, limit, output, weights, batch_size=16):
         rows = selected
 
     outputs = greedy_clean_batch(
-        model, [(row["instruction"], row["input"]) for row in rows], device,
-        model.context_length, batch_size=batch_size,
+        model,
+        [(row["instruction"], row["input"]) for row in rows],
+        device,
+        model.context_length,
+        batch_size=batch_size,
     )
     predictions = [prediction for prediction, _ in outputs]
     flags = [saw_eos for _, saw_eos in outputs]
@@ -53,8 +56,13 @@ def main(config_path, data_path, limit, output, weights, batch_size=16):
     Path(output).parent.mkdir(parents=True, exist_ok=True)
     Path(output).write_text(json.dumps(results, indent=2))
     examples = [
-        {"task": row["task"], "input": row["input"], "target": row["output"],
-         "prediction": prediction, "saw_eos": flag}
+        {
+            "task": row["task"],
+            "input": row["input"],
+            "target": row["output"],
+            "prediction": prediction,
+            "saw_eos": flag,
+        }
         for row, prediction, flag in zip(rows[:30], predictions[:30], flags[:30])
     ]
     Path(output).with_name("sft_examples.json").write_text(json.dumps(examples, indent=2))
@@ -68,7 +76,11 @@ if __name__ == "__main__":
     parser.add_argument("--data", default="artifacts/sft/test.jsonl")
     parser.add_argument("--limit", type=int, default=50, help="examples per task; 0 = all")
     parser.add_argument("--output", default="artifacts/eval/sft_results.json")
-    parser.add_argument("--weights", default=None, help="SFT checkpoint (default: <train.out_dir>/best.pt from the config)")
+    parser.add_argument(
+        "--weights",
+        default=None,
+        help="SFT checkpoint (default: <train.out_dir>/best.pt from the config)",
+    )
     parser.add_argument("--batch-size", type=int, default=16, help="examples decoded at once")
     args = parser.parse_args()
     main(args.config, args.data, args.limit, args.output, args.weights, args.batch_size)

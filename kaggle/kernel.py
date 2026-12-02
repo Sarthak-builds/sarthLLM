@@ -35,19 +35,32 @@ def load_hf_token():
         os.environ["HF_TOKEN"] = UserSecretsClient().get_secret("HF_TOKEN")
     except Exception as error:  # noqa: BLE001
         if not os.environ.get("HF_TOKEN"):
-            raise SystemExit(f"HF_TOKEN missing: add it under Add-ons -> Secrets ({type(error).__name__})") from error
+            raise SystemExit(
+                f"HF_TOKEN missing: add it under Add-ons -> Secrets ({type(error).__name__})"
+            ) from error
 
 
 def install():
     if REPO_DIR.exists():
         shutil.rmtree(REPO_DIR)
-    subprocess.run(["git", "clone", "--depth", "1", "--branch", REPO_REF, REPO_URL, str(REPO_DIR)], check=True)
+    subprocess.run(
+        ["git", "clone", "--depth", "1", "--branch", REPO_REF, REPO_URL, str(REPO_DIR)], check=True
+    )
     run([sys.executable, "-m", "pip", "install", "-q", "-e", "."])
 
 
 def pull_data():
-    run([sys.executable, "-m", "sarthllm.data.pipeline.hub_io", DATA_REPO,
-         "--pull", "--folder", DATA_DIR])
+    run(
+        [
+            sys.executable,
+            "-m",
+            "sarthllm.data.pipeline.hub_io",
+            DATA_REPO,
+            "--pull",
+            "--folder",
+            DATA_DIR,
+        ]
+    )
 
 
 def find_sft_weights():

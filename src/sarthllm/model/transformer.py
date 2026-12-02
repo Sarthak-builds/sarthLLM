@@ -12,16 +12,20 @@ class TransformerBlock(nn.Module):
         n_heads = cfg["n_heads"]
         qkv_bias = cfg["qkv_bias"]
         self.layers = nn.Sequential(
-            Residual(nn.Sequential(  
-                LayerNorm(emb_dim),
-                MultiHeadAttention(emb_dim,n_heads, dropout_rate, qkv_bias),
-                nn.Dropout(dropout_rate),
-            )),
-            Residual(nn.Sequential(  
-                LayerNorm(emb_dim),
-                FeedForward(emb_dim),
-                nn.Dropout(dropout_rate),
-            )),
+            Residual(
+                nn.Sequential(
+                    LayerNorm(emb_dim),
+                    MultiHeadAttention(emb_dim, n_heads, dropout_rate, qkv_bias),
+                    nn.Dropout(dropout_rate),
+                )
+            ),
+            Residual(
+                nn.Sequential(
+                    LayerNorm(emb_dim),
+                    FeedForward(emb_dim),
+                    nn.Dropout(dropout_rate),
+                )
+            ),
         )
 
     def forward(self, hidden_states):

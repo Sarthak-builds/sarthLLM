@@ -39,3 +39,4 @@ apps/web/test-results/
 coverage/
 
 apps/web/e2e/__screenshots__/
+.coverage

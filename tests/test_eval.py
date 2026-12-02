@@ -10,15 +10,26 @@ from sarthllm.eval import hellaswag
 from sarthllm.model.llm import SarthLLM
 
 SMALL = {
-    "vocab_size": 50257, "context_length": 8, "emb_dim": 16,
-    "n_heads": 2, "n_layers": 1, "drop_rate": 0.0, "qkv_bias": True,
+    "vocab_size": 50257,
+    "context_length": 8,
+    "emb_dim": 16,
+    "n_heads": 2,
+    "n_layers": 1,
+    "drop_rate": 0.0,
+    "qkv_bias": True,
 }
 LONG_SMALL = {**SMALL, "context_length": 64}
 EXAMPLES = [
-    {"ctx": "A man is sitting on a roof.", "label": 1,
-     "endings": ["he cooks", "he starts pulling up roofing", "he sleeps", "he flies away now"]},
-    {"ctx": "A woman walks a dog.", "label": 0,
-     "endings": ["the dog runs", "it rains", "a bird sings loudly today", "x"]},
+    {
+        "ctx": "A man is sitting on a roof.",
+        "label": 1,
+        "endings": ["he cooks", "he starts pulling up roofing", "he sleeps", "he flies away now"],
+    },
+    {
+        "ctx": "A woman walks a dog.",
+        "label": 0,
+        "endings": ["the dog runs", "it rains", "a bird sings loudly today", "x"],
+    },
 ]
 
 
@@ -52,8 +63,7 @@ def test_hellaswag_reports_all_three_accuracies(long_model):
 
 
 def test_byte_normalisation_prefers_the_longer_ending_on_equal_totals(model, monkeypatch):
-    monkeypatch.setattr(hellaswag, "score_endings",
-                        lambda m, e, d: ([-4.0] * 4, [-1.0] * 4))
+    monkeypatch.setattr(hellaswag, "score_endings", lambda m, e, d: ([-4.0] * 4, [-1.0] * 4))
     example = {"ctx": "c", "label": 3, "endings": ["a", "bb", "ccc", "dddddddd"]}
     assert hellaswag.evaluate_hellaswag(model, [example], "cpu")["acc_norm_bytes"] == 1.0
 
@@ -61,8 +71,9 @@ def test_byte_normalisation_prefers_the_longer_ending_on_equal_totals(model, mon
 def test_load_examples_reads_cache_without_network(tmp_path, monkeypatch):
     path = tmp_path / "hs.jsonl"
     path.write_text("\n".join(json.dumps(e) for e in EXAMPLES))
-    monkeypatch.setattr(hellaswag, "_download_examples",
-                        lambda p: pytest.fail("must not hit the network"))
+    monkeypatch.setattr(
+        hellaswag, "_download_examples", lambda p: pytest.fail("must not hit the network")
+    )
     assert len(hellaswag.load_examples(path)) == 2
     assert len(hellaswag.load_examples(path, limit=1)) == 1
 
@@ -91,8 +102,9 @@ def test_test_loss_subsets(tiny_shards, model):
     assert math.isfinite(one) and math.isfinite(full)
 
 
-def test_main_writes_results_with_subset_and_compat_keys(tmp_path, monkeypatch, tiny_shards,
-                                                         long_model):
+def test_main_writes_results_with_subset_and_compat_keys(
+    tmp_path, monkeypatch, tiny_shards, long_model
+):
     script = _load_script()
     config = tmp_path / "train.yaml"
     config.write_text(
@@ -100,15 +112,22 @@ def test_main_writes_results_with_subset_and_compat_keys(tmp_path, monkeypatch, 
         "hf_runs_repo: fake/repo\n"
     )
     monkeypatch.setattr(script, "load_weights", lambda tc, device, weights: long_model)
-    monkeypatch.setattr(script, "test_loss",
-                        lambda m, tc, d, windows, bs: (3.0, windows or 5))
+    monkeypatch.setattr(script, "test_loss", lambda m, tc, d, windows, bs: (3.0, windows or 5))
     monkeypatch.setattr(script, "load_examples", lambda path, limit=None: EXAMPLES)
     out = tmp_path / "res.json"
     script.main([1, 0], 0, 1, out, train_config=config)
     res = json.loads(out.read_text())
     assert res["test_subset"] == "first_1_windows"
     assert [s["subset"] for s in res["test_subsets"]] == ["first_1_windows", "full_test_split"]
-    for key in ("test_loss", "perplexity", "test_windows", "hellaswag_acc",
-                "hellaswag_acc_norm", "hellaswag_stderr", "hellaswag_examples",
-                "hellaswag_acc_norm_token", "hellaswag_acc_norm_bytes"):
+    for key in (
+        "test_loss",
+        "perplexity",
+        "test_windows",
+        "hellaswag_acc",
+        "hellaswag_acc_norm",
+        "hellaswag_stderr",
+        "hellaswag_examples",
+        "hellaswag_acc_norm_token",
+        "hellaswag_acc_norm_bytes",
+    ):
         assert key in res

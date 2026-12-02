@@ -12,8 +12,13 @@ from sarthllm.train.checkpoint import list_checkpoints, load_latest_checkpoint, 
 from sarthllm.train.optim import build_optimizer, get_lr
 
 TINY = {
-    "vocab_size": 50257, "context_length": 16, "emb_dim": 32,
-    "n_heads": 4, "n_layers": 2, "drop_rate": 0.0, "qkv_bias": True,
+    "vocab_size": 50257,
+    "context_length": 16,
+    "emb_dim": 32,
+    "n_heads": 4,
+    "n_layers": 2,
+    "drop_rate": 0.0,
+    "qkv_bias": True,
 }
 
 
@@ -25,18 +30,39 @@ def run(tmp_path, monkeypatch):
     data.mkdir()
     tokens = np.random.default_rng(0).integers(0, 1000, size=2000).astype(np.uint16)
     tokens.tofile(data / "shard_000.bin")
-    meta = {"tokenizer": "gpt2", "dtype": "uint16", "eot_id": 50256, "docs_consumed": 0,
-            "shards": [{"file": "shard_000.bin", "tokens": 2000}], "total_tokens": 2000}
+    meta = {
+        "tokenizer": "gpt2",
+        "dtype": "uint16",
+        "eot_id": 50256,
+        "docs_consumed": 0,
+        "shards": [{"file": "shard_000.bin", "tokens": 2000}],
+        "total_tokens": 2000,
+    }
     (data / "meta.json").write_text(json.dumps(meta))
     out_dir = tmp_path / "run"
     config = {
-        "data_dir": str(data), "max_tokens": 2000, "test_ratio": 0.1,
-        "micro_batch_size": 2, "tokens_per_step": 64,
-        "peak_lr": 1e-3, "min_lr": 1e-4, "warmup_steps": 2, "weight_decay": 0.1,
-        "beta1": 0.9, "beta2": 0.95, "grad_clip": 1.0,
-        "eval_every": 3, "eval_batches": 2, "checkpoint_every_minutes": 1000,
-        "sample_prompt": "Hello", "seed": 7, "out_dir": str(out_dir), "log_every": 1,
-        "max_steps": 6, "hf_runs_repo": None, "upload_every_minutes": 60,
+        "data_dir": str(data),
+        "max_tokens": 2000,
+        "test_ratio": 0.1,
+        "micro_batch_size": 2,
+        "tokens_per_step": 64,
+        "peak_lr": 1e-3,
+        "min_lr": 1e-4,
+        "warmup_steps": 2,
+        "weight_decay": 0.1,
+        "beta1": 0.9,
+        "beta2": 0.95,
+        "grad_clip": 1.0,
+        "eval_every": 3,
+        "eval_batches": 2,
+        "checkpoint_every_minutes": 1000,
+        "sample_prompt": "Hello",
+        "seed": 7,
+        "out_dir": str(out_dir),
+        "log_every": 1,
+        "max_steps": 6,
+        "hf_runs_repo": None,
+        "upload_every_minutes": 60,
         "max_runtime_minutes": 10,
     }
     path = tmp_path / "train.yaml"
@@ -71,7 +97,9 @@ def test_warmup_lr_is_logged(run):
 
 def test_resume_continues_from_saved_step(run):
     config_path, out_dir = run
-    pretrain.main(config_path, ["max_runtime_minutes=0"])  # time is up after step 1: saves and stops
+    pretrain.main(
+        config_path, ["max_runtime_minutes=0"]
+    )  # time is up after step 1: saves and stops
     assert load_latest_checkpoint(out_dir, "cpu")["step"] == 1
     pretrain.main(config_path, [])
     steps = [m["step"] for m in read_metrics(out_dir)]
@@ -91,7 +119,9 @@ def test_resume_matches_uninterrupted_run(run, tmp_path):
     assert resumed == pytest.approx(straight, rel=1e-4)
 
 
-@pytest.mark.parametrize("override", ["peak_lr=0.002", "max_steps=5", "seed=8", "tokens_per_step=32"])
+@pytest.mark.parametrize(
+    "override", ["peak_lr=0.002", "max_steps=5", "seed=8", "tokens_per_step=32"]
+)
 def test_resume_refuses_changed_locked_setting(run, override):
     config_path, _ = run
     pretrain.main(config_path, ["max_runtime_minutes=0"])
@@ -133,7 +163,9 @@ def test_hub_pulls_before_training_and_pushes_at_end(run, monkeypatch):
     calls = []
     monkeypatch.setattr(pretrain, "pull_latest", lambda out, repo: calls.append(("pull", repo)))
     monkeypatch.setattr(
-        pretrain, "push_run", lambda out, repo, include_best=False: calls.append(("push", include_best))
+        pretrain,
+        "push_run",
+        lambda out, repo, include_best=False: calls.append(("push", include_best)),
     )
     pretrain.main(config_path, ["hf_runs_repo=me/runs", "max_steps=2", "upload_every_minutes=1000"])
     assert calls == [("pull", "me/runs"), ("push", True)]  # no mid-run upload before the cadence
@@ -152,10 +184,13 @@ def test_hub_mid_run_upload_follows_cadence(run, monkeypatch):
 
 # --- LR schedule edges -------------------------------------------------------------------------
 
+
 def test_lr_schedule_edges():
     peak, low, warmup, total = 1.0, 0.1, 10, 110
     assert get_lr(0, peak, low, warmup, total) == pytest.approx(0.1)  # first warmup step
-    assert get_lr(warmup - 1, peak, low, warmup, total) == pytest.approx(peak)  # warmup ends at peak
+    assert get_lr(warmup - 1, peak, low, warmup, total) == pytest.approx(
+        peak
+    )  # warmup ends at peak
     assert get_lr(warmup, peak, low, warmup, total) == pytest.approx(peak)  # cosine starts at peak
     assert get_lr(60, peak, low, warmup, total) == pytest.approx((peak + low) / 2)  # midpoint
     assert get_lr(total, peak, low, warmup, total) == low
@@ -173,6 +208,7 @@ def test_lr_decreases_monotonically_after_warmup():
 
 # --- weight-decay grouping ---------------------------------------------------------------------
 
+
 def test_weight_decay_applies_only_to_matrices():
     model = SarthLLM(TINY)
     optimizer = build_optimizer(model, 1e-3, 0.1)
@@ -185,6 +221,7 @@ def test_weight_decay_applies_only_to_matrices():
 
 
 # --- checkpoint retention ----------------------------------------------------------------------
+
 
 def test_checkpoint_retention_keeps_newest_two(tmp_path):
     for step in (10, 20, 30, 40):

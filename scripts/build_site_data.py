@@ -112,14 +112,46 @@ def main():
             "hf_data": "https://huggingface.co/datasets/Sarthakhq/sarthllm-fineweb-edu-1b",
         },
         "status": [
-            {"stage": "Data pipeline", "state": "done", "detail": "4.01 GB parquet to 1.003B uint16 tokens in 10 shards"},
-            {"stage": "Base model", "state": "done", "detail": "124,439,808 parameters, 12 layers, tied embeddings"},
-            {"stage": "Pretraining", "state": "done", "detail": "1,888 steps, 494.9M tokens, 2 Kaggle sessions"},
-            {"stage": "Evaluation", "state": "done", "detail": "Held-out loss, perplexity, HellaSwag, qualitative samples"},
-            {"stage": "SFT pipeline", "state": "done", "detail": "Data builder, masked-loss trainer, metrics, evaluator; smoke-tested"},
-            {"stage": "Web frontend", "state": "done", "detail": "This dashboard plus an optional local generation playground"},
-            {"stage": "Scaled SFT run", "state": "next", "detail": "Full 100k-example run needs GPU time"},
-            {"stage": "Release", "state": "next", "detail": "Public model card, CLI, Docker, run-001 tag"},
+            {
+                "stage": "Data pipeline",
+                "state": "done",
+                "detail": "4.01 GB parquet to 1.003B uint16 tokens in 10 shards",
+            },
+            {
+                "stage": "Base model",
+                "state": "done",
+                "detail": "124,439,808 parameters, 12 layers, tied embeddings",
+            },
+            {
+                "stage": "Pretraining",
+                "state": "done",
+                "detail": "1,888 steps, 494.9M tokens, 2 Kaggle sessions",
+            },
+            {
+                "stage": "Evaluation",
+                "state": "done",
+                "detail": "Held-out loss, perplexity, HellaSwag, qualitative samples",
+            },
+            {
+                "stage": "SFT pipeline",
+                "state": "done",
+                "detail": "Data builder, masked-loss trainer, metrics, evaluator; smoke-tested",
+            },
+            {
+                "stage": "Web frontend",
+                "state": "done",
+                "detail": "This dashboard plus an optional local generation playground",
+            },
+            {
+                "stage": "Scaled SFT run",
+                "state": "next",
+                "detail": "Full 100k-example run needs GPU time",
+            },
+            {
+                "stage": "Release",
+                "state": "next",
+                "detail": "Public model card, CLI, Docker, run-001 tag",
+            },
         ],
     }
 
@@ -218,9 +250,21 @@ def main():
         "runs": sft_runs,
         "smoke": sft_smoke,
         "tasks": [
-            {"task": "punctuation", "input": "lowercased and/or punctuation removed", "target": "original text"},
-            {"task": "typos", "input": "character swaps, deletes, inserts, keyboard neighbours", "target": "original text"},
-            {"task": "spacing", "input": "merged/split words, double spaces, hard breaks", "target": "original text"},
+            {
+                "task": "punctuation",
+                "input": "lowercased and/or punctuation removed",
+                "target": "original text",
+            },
+            {
+                "task": "typos",
+                "input": "character swaps, deletes, inserts, keyboard neighbours",
+                "target": "original text",
+            },
+            {
+                "task": "spacing",
+                "input": "merged/split words, double spaces, hard breaks",
+                "target": "original text",
+            },
             {"task": "combined", "input": "2-3 corruptions stacked", "target": "original text"},
             {"task": "identity", "input": "already-clean text", "target": "unchanged text"},
         ],
@@ -254,9 +298,7 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(frontend_data, indent=2)
     out.write_text(payload)
-    (out.parent / "project.js").write_text(
-        "window.PROJECT_DATA = " + payload + ";\n"
-    )
+    (out.parent / "project.js").write_text("window.PROJECT_DATA = " + payload + ";\n")
     print(f"wrote {out}")
 
 

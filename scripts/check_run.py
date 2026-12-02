@@ -15,7 +15,9 @@ with open(metrics_path) as f:
     records = [json.loads(line) for line in f]
 last = records[-1]
 evals = [r for r in records if "test_loss" in r]
-print(f"last step {last['step']} | train loss {last['train_loss']:.3f} | tokens seen {last['tokens_seen']:,}")
+print(
+    f"last step {last['step']} | train loss {last['train_loss']:.3f} | tokens seen {last['tokens_seen']:,}"
+)
 if evals:
     print(f"last eval: step {evals[-1]['step']} | test loss {evals[-1]['test_loss']:.3f}")
 speeds = [r["tokens_per_sec"] for r in records[-50:]]

@@ -122,7 +122,11 @@ def parse_request(body):
             raise ApiError(400, "prompt is empty")
         if len(prompt) > MAX_PROMPT_CHARS:
             raise ApiError(400, f"prompt must be at most {MAX_PROMPT_CHARS} characters")
-    return mode, prompt, {"max_new_tokens": max_new_tokens, "temperature": temperature, "top_k": top_k}
+    return (
+        mode,
+        prompt,
+        {"max_new_tokens": max_new_tokens, "temperature": temperature, "top_k": top_k},
+    )
 
 
 def run_generation(mode, prompt, params):
@@ -133,16 +137,20 @@ def run_generation(mode, prompt, params):
     if len(ids) > budget:
         if mode == "sft":  # truncating the head would cut off the instruction
             raise ApiError(400, "input is too long for the model context window")
-        ids = ids[-max(1, budget):]
+        ids = ids[-max(1, budget) :]
     input_ids = torch.tensor([ids], device=device)
     top_k = min(params["top_k"], STATE["cfg"]["vocab_size"])
     with GENERATE_LOCK:
         started = time.perf_counter()
         output = generate(
-            model, input_ids, params["max_new_tokens"],
-            temperature=params["temperature"], top_k=top_k, eos_id=EOT_ID,
+            model,
+            input_ids,
+            params["max_new_tokens"],
+            temperature=params["temperature"],
+            top_k=top_k,
+            eos_id=EOT_ID,
         )
-    new_ids = output[0, input_ids.shape[1]:].tolist()
+    new_ids = output[0, input_ids.shape[1] :].tolist()
     if EOT_ID in new_ids:
         new_ids = new_ids[: new_ids.index(EOT_ID)]
     elapsed = time.perf_counter() - started
@@ -182,8 +190,15 @@ class Handler(SimpleHTTPRequestHandler):
                 mode: bool(STATE["weights"].get(mode) and _resolve(STATE["weights"][mode]).exists())
                 for mode in MODES
             }
-            self._json({"ok": True, "model_loaded": bool(MODELS), "loaded": sorted(loaded),
-                        "steps": loaded, "local_weights": available})
+            self._json(
+                {
+                    "ok": True,
+                    "model_loaded": bool(MODELS),
+                    "loaded": sorted(loaded),
+                    "steps": loaded,
+                    "local_weights": available,
+                }
+            )
         elif route.startswith("/api/"):
             self._error(404, "unknown API route")
         else:
@@ -217,7 +232,10 @@ class Handler(SimpleHTTPRequestHandler):
             self._error(404, "unknown API route")
             return
         try:
-            if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
+            if (
+                self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                != "application/json"
+            ):
                 # also forces a CORS preflight from browsers, which this server refuses
                 raise ApiError(415, "Content-Type must be application/json")
             try:
@@ -265,7 +283,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def send_error(self, code, message=None, explain=None):
         # JSON errors for everything, including SimpleHTTPRequestHandler's 404s.
-        self._send(json.dumps({"error": message or self.responses.get(code, ("error",))[0]}).encode(), code)
+        self._send(
+            json.dumps({"error": message or self.responses.get(code, ("error",))[0]}).encode(), code
+        )
 
     def log_message(self, format, *args):
         print(f"[web] {self.address_string()} {format % args}")
@@ -279,17 +299,31 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--weights", default=DEFAULT_WEIGHTS["pretrain"], help="pretrain checkpoint")
+    parser.add_argument(
+        "--weights", default=DEFAULT_WEIGHTS["pretrain"], help="pretrain checkpoint"
+    )
     parser.add_argument("--sft-weights", default=DEFAULT_WEIGHTS["sft"], help="SFT checkpoint")
-    parser.add_argument("--cors-origin", default=None,
-                        help="allow this one origin via CORS (dev only), e.g. http://localhost:5173")
-    parser.add_argument("--tiny-config", action="store_true",
-                        help="DEV/TEST ONLY: build a tiny model config to load randomly-initialised fixtures")
+    parser.add_argument(
+        "--cors-origin",
+        default=None,
+        help="allow this one origin via CORS (dev only), e.g. http://localhost:5173",
+    )
+    parser.add_argument(
+        "--tiny-config",
+        action="store_true",
+        help="DEV/TEST ONLY: build a tiny model config to load randomly-initialised fixtures",
+    )
     args = parser.parse_args()
     STATE["weights"] = {"pretrain": args.weights, "sft": args.sft_weights}
     STATE["cors_origin"] = args.cors_origin
     if args.tiny_config:
-        STATE["cfg"] = {**DEFAULT_CFG, "context_length": 256, "emb_dim": 32, "n_heads": 2, "n_layers": 2}
+        STATE["cfg"] = {
+            **DEFAULT_CFG,
+            "context_length": 256,
+            "emb_dim": 32,
+            "n_heads": 2,
+            "n_layers": 2,
+        }
     server = make_server(args.host, args.port)
     print(f"SarthLLM dashboard: http://{args.host}:{args.port}")
     for mode in MODES:

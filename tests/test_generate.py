@@ -8,8 +8,13 @@ from sarthllm.model.llm import SarthLLM
 from sarthllm.model.load import build_from_checkpoint, load_model
 
 SMALL = {
-    "vocab_size": 101, "context_length": 32, "emb_dim": 32,
-    "n_heads": 4, "n_layers": 2, "drop_rate": 0.0, "qkv_bias": True,
+    "vocab_size": 101,
+    "context_length": 32,
+    "emb_dim": 32,
+    "n_heads": 4,
+    "n_layers": 2,
+    "drop_rate": 0.0,
+    "qkv_bias": True,
 }
 
 

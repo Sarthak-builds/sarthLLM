@@ -46,9 +46,13 @@ def pull_latest(out_dir, repo_id):
         return
 
     print(f"downloading {remote_newest} from {repo_id}")
-    with_retries(lambda: hf_hub_download(repo_id, remote_newest, repo_type="model", local_dir=out_dir))
+    with_retries(
+        lambda: hf_hub_download(repo_id, remote_newest, repo_type="model", local_dir=out_dir)
+    )
     if "metrics.jsonl" in files and not (out_dir / "metrics.jsonl").exists():
-        with_retries(lambda: hf_hub_download(repo_id, "metrics.jsonl", repo_type="model", local_dir=out_dir))
+        with_retries(
+            lambda: hf_hub_download(repo_id, "metrics.jsonl", repo_type="model", local_dir=out_dir)
+        )
 
 
 def push_run(out_dir, repo_id, include_best=False):
@@ -76,9 +80,14 @@ def _push_run(out_dir, repo_id, include_best):
         return
 
     def upload(path):
-        with_retries(lambda: api.upload_file(
-            path_or_fileobj=str(path), path_in_repo=path.name, repo_id=repo_id, repo_type="model"
-        ))
+        with_retries(
+            lambda: api.upload_file(
+                path_or_fileobj=str(path),
+                path_in_repo=path.name,
+                repo_id=repo_id,
+                repo_type="model",
+            )
+        )
 
     if remote_newest != newest.name:  # upload the new checkpoint first, delete old ones afterwards
         print(f"uploading {newest.name} to {repo_id}")
@@ -90,7 +99,9 @@ def _push_run(out_dir, repo_id, include_best):
     if include_best and best.exists():
         upload(best)
 
-    old_checkpoints = [f for f in files if f.startswith("ckpt_") and f.endswith(".pt") and f < newest.name]
+    old_checkpoints = [
+        f for f in files if f.startswith("ckpt_") and f.endswith(".pt") and f < newest.name
+    ]
     for name in old_checkpoints:
         with_retries(lambda name=name: api.delete_file(name, repo_id=repo_id, repo_type="model"))
     if old_checkpoints or include_best:  # drop old file versions so storage does not pile up

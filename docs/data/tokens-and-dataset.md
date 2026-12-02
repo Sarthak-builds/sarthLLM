@@ -118,9 +118,9 @@ The abstraction that makes shard files invisible to the rest of the code.
 
 ```python
 i = idx * self.stride
-token_ids = self.tokens.read(i, i + self.max_length + 1)   # T + 1 tokens
-input_chunk  = torch.from_numpy(token_ids[:-1])           # T tokens
-target_chunk = torch.from_numpy(token_ids[1:])            # T tokens
+token_ids = self.tokens.read(i, i + self.max_length + 1)  # T + 1 tokens
+input_chunk = torch.from_numpy(token_ids[:-1])  # T tokens
+target_chunk = torch.from_numpy(token_ids[1:])  # T tokens
 ```
 
 **Why read `T + 1` and shift?** Language modeling is next-token prediction. To predict tokens `1..T` you need tokens `0..T` as input, so the target is literally the input stream shifted right by one. No labels are stored, nothing is duplicated in memory.
@@ -138,12 +138,12 @@ Measured on a 1000-token stream with `max_length=4`: `stride=1` → 996 windows,
 ## 11. The split
 
 ```python
-tokens   = TokenShards("artifacts/data/fineweb_edu", max_tokens=500_000_000)
-dataset  = Sarthllm_Dataset(tokens, max_length=1024)
+tokens = TokenShards("artifacts/data/fineweb_edu", max_tokens=500_000_000)
+dataset = Sarthllm_Dataset(tokens, max_length=1024)
 train_ds, test_ds = train_test_split(dataset, test_ratio=0.01)
 
 train_loader = create_dataloader(train_ds, shuffle=True)
-test_loader  = create_dataloader(test_ds, shuffle=False, drop_last=False)
+test_loader = create_dataloader(test_ds, shuffle=False, drop_last=False)
 ```
 
 - `random_split` shuffles **window indexes** with `seed=2104`, 99/1, returning two `Subset`s. Deterministic across runs.
