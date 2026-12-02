@@ -11,5 +11,5 @@ it('renders hero, stats, status and links', () => {
   expect(screen.getAllByText('Pending').length).toBeGreaterThan(0)
   expect(screen.getByText('Smoke-tested')).toBeTruthy()
   expect(screen.getByRole('link', { name: /^Architecture/ }).getAttribute('href')).toBe('/architecture')
-  expect(screen.getByRole('link', { name: 'GitHub' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: /GitHub repository/ })).toBeTruthy()
 })

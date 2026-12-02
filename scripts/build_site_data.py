@@ -110,6 +110,10 @@ def main():
             "github": "https://github.com/Sarthak-builds/sarthLLM",
             "hf_runs": "https://huggingface.co/Sarthakhq/sarthllm-runs",
             "hf_data": "https://huggingface.co/datasets/Sarthakhq/sarthllm-fineweb-edu-1b",
+            "hf_sft_runs": "https://huggingface.co/Sarthakhq/sarthllm-sft-runs",
+            "hf_space": "https://huggingface.co/spaces/Sarthakhq/sarthllm",
+            "live_app": "https://sarthakhq-sarthllm.hf.space",
+            "live_site": "https://sarthllm.vercel.app",
         },
         "status": [
             {

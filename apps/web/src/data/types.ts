@@ -15,7 +15,10 @@ export interface SftScores {
 export interface ProjectData {
   project: {
     name: string; tagline: string; summary: string
-    links: { github: string; hf_runs: string; hf_data: string }
+    links: {
+      github: string; hf_runs: string; hf_data: string
+      hf_sft_runs?: string; hf_space?: string; live_app?: string; live_site?: string
+    }
     status: StatusItem[]
   }
   model: {

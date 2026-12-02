@@ -6,8 +6,13 @@ from sarthllm.sft.format import build_prompt
 
 
 def decode_budget(prompt_len, max_length):
-    """New tokens allowed for a prompt: ~30% of its length + 40, never past the context window."""
-    return max(0, min(max_length - prompt_len, max(8, int(prompt_len * 0.3) + 40)))
+    """New tokens allowed for a prompt, never past the context window.
+
+    The response is an edited copy of the input, which is part of the prompt, so the budget must be
+    at least the prompt length (plus headroom for added punctuation). A tighter cap truncated long
+    outputs before the end-of-text token and counted correct outputs as failures.
+    """
+    return max(0, min(max_length - prompt_len, int(prompt_len * 1.2) + 40))
 
 
 @torch.no_grad()

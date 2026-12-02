@@ -1,6 +1,7 @@
 # Serves the frontend and a tiny JSON API: /api/project, /api/health and /api/generate.
 import argparse
 import json
+import os
 import threading
 import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -259,8 +260,9 @@ class Handler(SimpleHTTPRequestHandler):
             self._error(500, "generation failed")
 
     def _cors(self):
-        origin = STATE.get("cors_origin")
-        if origin:
+        allowed = [o.strip() for o in (STATE.get("cors_origin") or "").split(",") if o.strip()]
+        origin = self.headers.get("Origin", "")
+        if origin and origin in allowed:
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
@@ -305,8 +307,9 @@ def main():
     parser.add_argument("--sft-weights", default=DEFAULT_WEIGHTS["sft"], help="SFT checkpoint")
     parser.add_argument(
         "--cors-origin",
-        default=None,
-        help="allow this one origin via CORS (dev only), e.g. http://localhost:5173",
+        default=os.environ.get("SARTHLLM_CORS_ORIGIN"),
+        help="allow these origins via CORS (comma-separated; env SARTHLLM_CORS_ORIGIN), "
+        "e.g. http://localhost:5173 or the Vercel site",
     )
     parser.add_argument(
         "--tiny-config",

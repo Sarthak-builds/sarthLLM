@@ -162,8 +162,21 @@ def test_cors_off_by_default_and_flag_scoped(server):
     assert call(base, "/api/health")[2].get("Access-Control-Allow-Origin") is None
     serve.STATE["cors_origin"] = "http://localhost:5173"
     try:
-        headers = call(base, "/api/health")[2]
+        headers = call(base, "/api/health", headers={"Origin": "http://localhost:5173"})[2]
         assert headers["Access-Control-Allow-Origin"] == "http://localhost:5173"
+    finally:
+        serve.STATE["cors_origin"] = None
+
+
+def test_cors_allows_only_listed_origins(server):
+    base, serve = server
+    serve.STATE["cors_origin"] = "https://a.example, https://b.example"
+    try:
+        listed = call(base, "/api/health", headers={"Origin": "https://b.example"})[2]
+        assert listed["Access-Control-Allow-Origin"] == "https://b.example"
+        other = call(base, "/api/health", headers={"Origin": "https://evil.example"})[2]
+        assert other.get("Access-Control-Allow-Origin") is None
+        assert call(base, "/api/health")[2].get("Access-Control-Allow-Origin") is None
     finally:
         serve.STATE["cors_origin"] = None
 

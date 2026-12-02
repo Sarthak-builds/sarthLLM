@@ -29,10 +29,13 @@ export interface Health {
 
 export const MAX_INPUT_CHARS = 800
 
+/** Empty = same origin (local server, Docker, HF Space). Set VITE_API_BASE for the Vercel build. */
+export const API_BASE: string = (import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '')
+
 /** Resolves to the health payload, or null when the API is not reachable (static hosting). */
 export async function fetchHealth(signal?: AbortSignal): Promise<Health | null> {
   try {
-    const response = await fetch('/api/health', { signal })
+    const response = await fetch(`${API_BASE}/api/health`, { signal })
     if (!response.ok) return null
     const data = (await response.json()) as Health
     return data.ok === true ? data : null
@@ -46,7 +49,7 @@ export async function requestGeneration(
   body: GenerateRequest,
   signal?: AbortSignal,
 ): Promise<GenerateResult> {
-  const response = await fetch('/api/generate', {
+  const response = await fetch(`${API_BASE}/api/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

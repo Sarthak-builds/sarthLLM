@@ -65,9 +65,16 @@ export default function PlaygroundPage() {
           <AlertTitle>API offline</AlertTitle>
           <AlertDescription>
             <p>
-              The playground needs the local model server. Run{' '}
-              <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{START_COMMAND}</code> and open the
-              page it prints.
+              The model server is not reachable from here. It may be starting up (the free CPU Space sleeps
+              when idle) or you are on a static copy of the site. Run{' '}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{START_COMMAND}</code> locally, or
+              open the{' '}
+              {project.project.links.live_app ? (
+                <a className="underline underline-offset-4" href={`${project.project.links.live_app}/playground`} target="_blank" rel="noreferrer">live Space</a>
+              ) : (
+                'live Space'
+              )}
+              .
             </p>
             <Button variant="outline" size="sm" className="mt-2" onClick={recheck}>
               Check again
@@ -167,12 +174,22 @@ export default function PlaygroundPage() {
                 </div>
               </div>
 
+              {isEditor && (
+                <Alert>
+                  <AlertTitle>Experimental</AlertTitle>
+                  <AlertDescription>
+                    The Editor is a weak result: on a small test it is worse than copying the input, so expect
+                    missed fixes and invented words. See the Evaluation page for the numbers.
+                  </AlertDescription>
+                </Alert>
+              )}
+
               {sftMissing && (
                 <Alert>
                   <AlertDescription>
-                    No local SFT checkpoint found (
-                    <code className="font-mono text-xs">artifacts/runs/sft/best.pt</code>). The editor needs a
-                    fine-tuned model, so requests will fail until one exists.
+                    The Editor weights are not loaded on this server
+                    (<code className="font-mono text-xs">artifacts/runs/sft/best.pt</code>), so Editor requests
+                    will fail here. Run the project locally with the SFT checkpoint to try it.
                   </AlertDescription>
                 </Alert>
               )}

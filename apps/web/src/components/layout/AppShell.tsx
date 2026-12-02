@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { ThemeToggle } from './theme'
 import { cn } from '@/lib/utils'
+import { FooterLinks } from './ExternalLinks'
 
 export const NAV = [
   { to: '/', label: 'Overview', end: true },
@@ -16,9 +17,9 @@ export function AppShell() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
-          <span className="font-semibold tracking-tight">SarthLLM</span>
-          <nav aria-label="Primary" className="flex flex-1 gap-1 overflow-x-auto">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <span className="mr-auto font-semibold tracking-tight md:mr-0">SarthLLM</span>
+          <nav aria-label="Primary" className="order-last flex w-full gap-1 overflow-x-auto md:order-none md:w-auto md:flex-1">
             {NAV.map((item) => (
               <NavLink
                 key={item.to}
@@ -41,6 +42,11 @@ export function AppShell() {
       <main className="mx-auto max-w-7xl px-4 py-8">
         <Outlet />
       </main>
+      <footer className="border-t">
+        <div className="mx-auto max-w-7xl px-4 py-6">
+          <FooterLinks />
+        </div>
+      </footer>
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useProject } from '@/data/useProject'
 import type { StatusItem } from '@/data/types'
+import { useExternalLinks } from '@/components/layout/ExternalLinks'
 
 const SECTIONS = [
   { to: '/architecture', title: 'Architecture', desc: 'How a decoder-only transformer turns text into next-token predictions.' },
@@ -11,7 +12,7 @@ const SECTIONS = [
   { to: '/data', title: 'Data', desc: 'FineWeb-Edu, tokenization and the uint16 shard layout.' },
   { to: '/training', title: 'Training', desc: 'Loss curves, learning rate schedule and throughput.' },
   { to: '/evaluation', title: 'Evaluation', desc: 'Held-out loss, perplexity, HellaSwag and generated samples.' },
-  { to: '/playground', title: 'Playground', desc: 'Try generation against a locally running model.' },
+  { to: '/playground', title: 'Playground', desc: 'Try the model live: base completion, plus the experimental Editor.' },
 ]
 
 function stateInfo(item: StatusItem): { label: string; variant: 'default' | 'secondary' | 'outline' } {
@@ -28,6 +29,7 @@ const fix = (n: unknown, d: number) => (typeof n === 'number' ? n.toFixed(d) : '
 
 export default function HomePage() {
   const { project, model, training, evaluation } = useProject()
+  const links = useExternalLinks()
   const base = (evaluation.base ?? {}) as Partial<Record<'perplexity' | 'hellaswag_acc' | 'hellaswag_stderr' | 'hellaswag_examples', number>>
   const final = (training.final ?? {}) as { test_loss?: number }
 
@@ -112,11 +114,30 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="flex flex-wrap gap-x-6 gap-y-2 border-t pt-6 text-sm">
-        <a className="underline-offset-4 hover:underline" href={project.links.github} target="_blank" rel="noreferrer">GitHub</a>
-        <a className="underline-offset-4 hover:underline" href={project.links.hf_runs} target="_blank" rel="noreferrer">Hugging Face: training runs</a>
-        <a className="underline-offset-4 hover:underline" href={project.links.hf_data} target="_blank" rel="noreferrer">Hugging Face: dataset</a>
-      </footer>
+      <section aria-labelledby="links-title">
+        <h2 id="links-title" className="mb-4 text-xl font-semibold">Code, weights and live demos</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {links.map((l) => (
+            <a
+              key={l.href}
+              href={l.href}
+              target="_blank"
+              rel="noreferrer"
+              className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <Card className="h-full transition-colors group-hover:bg-muted/50">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between text-base">
+                    {l.label}
+                    <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                  </CardTitle>
+                  <CardDescription>{l.note}</CardDescription>
+                </CardHeader>
+              </Card>
+            </a>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }
