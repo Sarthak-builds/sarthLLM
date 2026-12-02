@@ -257,7 +257,9 @@ def main():
                 )
             elif item["stage"] == "Release":
                 item["state"] = "done"
-                item["detail"] = "Dashboard on Vercel, project page on Hugging Face, Docker image, CI"
+                item["detail"] = (
+                    "Dashboard on Vercel, project page on Hugging Face, Docker image, CI"
+                )
     sft = {
         "run": sft_run,
         "config": sft_cfg,
