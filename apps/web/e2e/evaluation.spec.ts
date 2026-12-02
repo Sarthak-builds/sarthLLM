@@ -11,7 +11,7 @@ for (const [name, width, height] of [['desktop', 1280, 900], ['mobile', 390, 844
     await page.screenshot({ path: `${shots}/${name}-base.png`, fullPage: true })
 
     await page.getByRole('tab', { name: 'SFT editor' }).click()
-    await expect(page.getByText(/Smoke evaluation only/)).toBeVisible()
+    await expect(page.getByText(/Small-sample evaluation|Smoke evaluation only/)).toBeVisible()
     await page.screenshot({ path: `${shots}/${name}-sft.png`, fullPage: true })
 
     await page.getByRole('tab', { name: 'Samples' }).click()

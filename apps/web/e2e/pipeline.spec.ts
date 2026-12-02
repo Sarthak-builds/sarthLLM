@@ -46,7 +46,7 @@ test('prev/next buttons and arrow keys step through the pipeline', async ({ page
 test('hash deep link selects the step; reduce-motion toggle works', async ({ page }) => {
   await page.goto('/architecture#step-sft-train')
   await expect(panelTitle(page)).toHaveText('SFT fine-tune')
-  await expect(page.getByTestId('explanation-panel')).toContainText('smoke')
+  await expect(page.getByTestId('explanation-panel')).toContainText(/Kaggle|smoke/)
   const toggle = page.getByRole('button', { name: /reduce motion/i })
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')

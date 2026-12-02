@@ -28,10 +28,10 @@ test.describe('training page', () => {
     await expect(page.getByRole('cell', { name: 'peak_lr' })).toBeVisible()
   })
 
-  test('SFT tab shows pending banner and chart', async ({ page }) => {
+  test('SFT tab shows the run banner and chart', async ({ page }) => {
     await page.goto('/training')
     await page.getByRole('tab', { name: /Instruction tuning/ }).click()
-    await expect(page.getByRole('status')).toContainText('smoke run')
+    await expect(page.getByRole('status')).toContainText(/Completed on Kaggle|smoke run/)
     await expect(page.getByTestId('chart-sft').locator('svg').first()).toBeVisible()
     await expect(page.getByRole('cell', { name: 'batch_size' })).toBeVisible()
   })
