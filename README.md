@@ -3,6 +3,7 @@
 [![CI](https://github.com/Sarthak-builds/sarthLLM/actions/workflows/ci.yml/badge.svg)](https://github.com/Sarthak-builds/sarthLLM/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)
 ![Node](https://img.shields.io/badge/node-22%2B-5fa04e)
+![License](https://img.shields.io/badge/license-MIT-blue)
 ![Parameters](https://img.shields.io/badge/parameters-124%2C439%2C808-818cf8)
 ![Base model](https://img.shields.io/badge/base%20model-run--001%20complete-5eead4)
 ![Editor](https://img.shields.io/badge/SFT%20editor-trained%2C%20not%20working%20yet-f59e0b)
@@ -13,6 +14,19 @@ repository and is explained: tokenization and sharding, the model, a resumable f
 standard evaluation, an instruction-tuning pipeline for a text-cleanup editor, and an interactive
 architecture website. It is deliberately small and inspectable, and honest about what a 124M model
 can and cannot do.
+
+## Live links
+
+| | |
+|---|---|
+| Dashboard (static) | <https://sarthllm.vercel.app> |
+| Project page on Hugging Face | <https://huggingface.co/spaces/Sarthakhq/sarthllm> |
+| Source code | <https://github.com/Sarthak-builds/sarthLLM> |
+| Playground (needs the model) | run it yourself: `docker compose up --build`, then <http://localhost:8000/playground> |
+
+The hosted dashboard shows the architecture, data, training and evaluation results. It cannot
+generate text, because the model needs PyTorch and a 0.5 GB checkpoint; see
+[why](docs/adr/0018-split-deployment.md) and [run your own copy](docs/getting-started.md).
 
 ## Results at a glance
 
@@ -60,43 +74,40 @@ app (`/architecture`, `/architecture/model`).
 
 ## Quickstart
 
-Python 3.10+ with [`uv`](https://docs.astral.sh/uv/), and Node 22+ for the website.
+Full guide with all three setups, environment variables and weights:
+**[`docs/getting-started.md`](docs/getting-started.md)**. Every command: **[`docs/commands.md`](docs/commands.md)**.
+
+You need Git, [`uv`](https://docs.astral.sh/uv/) (Python 3.10+) and Node 22+, or just Docker.
 
 ```bash
-# Python: install, test, lint
+git clone https://github.com/Sarthak-builds/sarthLLM.git && cd sarthLLM
+
+# A. See the website (no Python, no weights)
+npm ci && npm run web:dev                    # http://localhost:5173
+
+# B. Docker: site + playground server
+docker compose up --build                    # http://localhost:8000
+
+# C. Develop: tests, lint, local server
+cp .env.example .env                         # fill in HF_TOKEN etc. as needed
 uv sync --extra dev
-uv run pytest --cov                       # 90% coverage floor
-uv run ruff check .
-uv run ruff format --check .
-
-# Web: install and run the site
-npm install
+uv run pytest --cov                          # 90% coverage floor
+uv run ruff check . && uv run ruff format --check .
+npm run web:typecheck && npm run web:test
 uv run python scripts/build_site_data.py     # artifacts + configs -> apps/web/src/data/project.json
-npm run web:dev                              # http://localhost:5173
-
-# Optional: local server for the live playground (needs weights, see below)
-uv run python scripts/serve_frontend.py
+npm run web:build
+uv run python scripts/serve_frontend.py      # http://127.0.0.1:8000 (site + /api)
 ```
 
-### Docker
-
-No Python or Node needed. Weights are mounted from `artifacts/`, never baked into the image:
-
-```bash
-docker compose up --build        # http://localhost:8000
-```
-
-**Live:** the dashboard is at <https://sarthllm.vercel.app> (static; the playground needs the local
-server above). Project page: <https://huggingface.co/spaces/Sarthakhq/sarthllm>. How it is published:
-[deploy runbook](docs/runbooks/deploy.md).
-
-See the [Docker runbook](docs/runbooks/docker.md) and [ADR-0017](docs/adr/0017-docker-and-ci-quality-gates.md).
-
-The web app is a static site driven by `project.json`; only the playground needs the local server.
-It loads `artifacts/runs/pretrain/best.pt` if present, otherwise it falls back to the Hub weights
-(which needs an `HF_TOKEN` with access to the private runs repo).
+**Weights.** The trained checkpoints are in private Hugging Face repos, so a fresh clone has none.
+The site works without them; the playground needs `artifacts/runs/pretrain/best.pt`. Train your own
+on the free Kaggle GPU ([runbook](docs/runbooks/kaggle.md)) or point `hf_runs_repo` in
+`configs/train.yaml` at your own Hub repo. The server loads local weights first, then falls back to
+the Hub (needs `HF_TOKEN`).
 
 Other web commands: `npm run web:build`, `web:test`, `web:lint`, `web:typecheck`, `web:e2e`.
+`make ci` runs the whole check suite. More: [Docker runbook](docs/runbooks/docker.md),
+[ADR-0017](docs/adr/0017-docker-and-ci-quality-gates.md), [deploy runbook](docs/runbooks/deploy.md).
 
 ### Data
 
@@ -174,6 +185,8 @@ The annotated tree is in [`docs/project-structure.md`](docs/project-structure.md
 
 | Start here | |
 |---|---|
+| [`docs/getting-started.md`](docs/getting-started.md) | Run your own copy: setups, env vars, weights |
+| [`docs/commands.md`](docs/commands.md) | Every command in one place |
 | [`docs/README.md`](docs/README.md) | Documentation index |
 | [`docs/architecture.md`](docs/architecture.md) | System diagram and how each part works |
 | [`docs/adr/`](docs/adr/README.md) | Why it is built this way: 18 decision records |
@@ -184,8 +197,10 @@ The annotated tree is in [`docs/project-structure.md`](docs/project-structure.md
 | [`docs/runbooks/`](docs/runbooks/README.md) | Operational procedures: Kaggle, Docker, deploy |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md) | Workflow and secrets policy |
 
-## Live artifacts
+## Links
 
+- Dashboard: <https://sarthllm.vercel.app>
+- Project page: <https://huggingface.co/spaces/Sarthakhq/sarthllm>
 - Source code: [Sarthak-builds/sarthLLM](https://github.com/Sarthak-builds/sarthLLM)
 - Checkpoints, `best.pt` and `metrics.jsonl`: [Sarthakhq/sarthllm-runs](https://huggingface.co/Sarthakhq/sarthllm-runs) (private)
 - SFT checkpoints and metrics: [Sarthakhq/sarthllm-sft-runs](https://huggingface.co/Sarthakhq/sarthllm-sft-runs) (private)
@@ -209,10 +224,10 @@ planned.
   check), and synthetic corruption may not match real messy text.
 - The base model is a v1. A Llama-style v2 (RMSNorm, RoPE, GQA, SwiGLU) is planned on the same data
   for a fair comparison ([ADR-0015](docs/adr/0015-deferred-and-rejected-ideas.md)).
-- The playground needs a local server and weights; there is no hosted demo.
+- The playground needs a local server and weights; the hosted site is static and cannot generate
+  text ([ADR-0018](docs/adr/0018-split-deployment.md)).
 
 ## Data and license
 
 Data source: [FineWeb-Edu](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu)
-(`sample-10BT`), released under ODC-By 1.0. This repository does not yet include a license file for
-its own code; the licensing of the code is an open question for the maintainer.
+(`sample-10BT`), released under ODC-By 1.0. The code in this repository is released under the [MIT License](LICENSE).

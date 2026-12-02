@@ -26,6 +26,8 @@ Start with the [project README](../README.md) for the overview and quickstart.
 
 | Document | What it covers |
 |---|---|
+| [`getting-started.md`](getting-started.md) | Run your own copy: three setups, env vars, weights, live links |
+| [`commands.md`](commands.md) | Every command: setup, web, Docker, data, training, Kaggle, publishing |
 | [`runbooks/`](runbooks/README.md) | Operational procedures, including training on Kaggle |
 | [`01-python-setup/README.md`](01-python-setup/README.md) | Local Python environment with `uv` |
 | [`scripts/README.md`](scripts/README.md) | Reference for the `scripts/` folder |

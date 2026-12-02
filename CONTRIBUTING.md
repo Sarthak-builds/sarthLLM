@@ -5,6 +5,10 @@ SarthLLM is a small, readable codebase. Changes should keep it that way. Read
 
 ## Setup
 
+The full walkthrough (three setups, environment variables, weights) is in
+[`docs/getting-started.md`](docs/getting-started.md); every command is in
+[`docs/commands.md`](docs/commands.md).
+
 ```bash
 # Python (3.10+; the repo pins a version in .python-version)
 uv sync --extra dev

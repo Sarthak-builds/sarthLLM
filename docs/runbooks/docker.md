@@ -19,6 +19,9 @@ docker run --rm -p 8000:8000 -v "$PWD/artifacts:/app/artifacts:ro" -e HF_TOKEN s
 
 ## Weights
 
+The image has none, and the trained checkpoints are in private repos. Train your own
+([Kaggle runbook](kaggle.md)) or use your own Hub repo ([getting started](../getting-started.md#weights)).
+
 | Mode | Where the container looks | If missing |
 |---|---|---|
 | Base model | `artifacts/runs/pretrain/best.pt` (mounted) | downloads from the private Hub repo; needs `HF_TOKEN` |

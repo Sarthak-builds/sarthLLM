@@ -14,6 +14,7 @@ sarthllm/
 ├── uv.lock                      locked Python dependencies
 ├── package.json                 npm workspace root (workspaces: apps/*), web:* scripts
 ├── package-lock.json            locked Node dependencies
+├── LICENSE                      MIT
 ├── Dockerfile                   CPU image: builds the site, serves it and the playground API
 ├── docker-compose.yml           run the image with ./artifacts mounted and only HF_TOKEN passed
 ├── .dockerignore                keeps secrets, data and node_modules out of the build
@@ -62,9 +63,11 @@ sarthllm/
 ├── docs/
 │   ├── README.md                documentation index
 │   ├── architecture.md          system diagram and pipeline
+│   ├── getting-started.md       run your own copy: setups, env vars, weights, live links
+│   ├── commands.md              every command in one place
 │   ├── project-structure.md     this file
-│   ├── adr/                     architecture decision records (template + 0001-0016)
-│   ├── runbooks/                operational procedures (Kaggle training and SFT)
+│   ├── adr/                     architecture decision records (template + 0001-0018)
+│   ├── runbooks/                procedures: Kaggle, Docker, deploy
 │   ├── designdecisions.md       legacy id -> ADR map
 │   ├── designdecisions-detail.md  original long-form catalogue
 │   ├── metadata.md              run-001 settings, logs, results
