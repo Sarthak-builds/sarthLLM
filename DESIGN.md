@@ -10,6 +10,12 @@ Colour appears only inside data and status, where it carries meaning.
 - Data colour is the only colour: chart-1 follows the foreground (the main series), amber for the second series
   and warnings, green for verified, rose for failure, grey for neutral. Never colour alone: every status has a label.
 
+## Logo
+A white tile holding a 3x3 causal attention mask in green: the diagonal is each token's own position (solid),
+the lower triangle is the past it can see (lighter), the upper triangle is the hidden future (outline). The
+wordmark is white (dark theme) or near-black (light theme) with "LLM" in green. The logo is the one place
+with a hue; the interface chrome stays black and white.
+
 ## Type
 - Geist Variable for text and headings (weight 600, tracking -0.025em, balanced wrapping).
 - Geist Mono only for data: numbers, file paths, config keys. Tabular figures everywhere numbers align.

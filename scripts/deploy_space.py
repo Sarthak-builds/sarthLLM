@@ -35,11 +35,11 @@ INDEX = """<!doctype html>
  a{color:#2563eb} li{margin:.4rem 0} @media(prefers-color-scheme:dark){body{background:#0b0f19;color:#e5e7eb}a{color:#7aa2ff}}
 </style></head><body>
 <h1 style="display:flex;align-items:center;gap:.6rem;margin-bottom:.2rem">
-<svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b0b0b"/>
-<rect x="10.5" y="10.5" width="11" height="11" rx="2.5" fill="#e11d2e"/><rect x="26.5" y="26.5" width="11" height="11" rx="2.5" fill="#e11d2e"/>
-<rect x="42.5" y="42.5" width="11" height="11" rx="2.5" fill="#e11d2e"/><rect x="10.5" y="26.5" width="11" height="11" rx="2.5" fill="#fff" fill-opacity=".9"/>
-<rect x="10.5" y="42.5" width="11" height="11" rx="2.5" fill="#fff" fill-opacity=".9"/><rect x="26.5" y="42.5" width="11" height="11" rx="2.5" fill="#fff" fill-opacity=".6"/></svg>
-Sarth<span style="color:#e11d2e">LLM</span></h1>
+<svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#fff" stroke="#16a34a" stroke-opacity=".35"/>
+<rect x="10.5" y="10.5" width="11" height="11" rx="2.5" fill="#16a34a"/><rect x="26.5" y="26.5" width="11" height="11" rx="2.5" fill="#16a34a"/>
+<rect x="42.5" y="42.5" width="11" height="11" rx="2.5" fill="#16a34a"/><rect x="10.5" y="26.5" width="11" height="11" rx="2.5" fill="#16a34a" fill-opacity=".45"/>
+<rect x="10.5" y="42.5" width="11" height="11" rx="2.5" fill="#16a34a" fill-opacity=".45"/><rect x="26.5" y="42.5" width="11" height="11" rx="2.5" fill="#16a34a" fill-opacity=".7"/></svg>
+Sarth<span style="color:#16a34a">LLM</span></h1>
 <p id="status" style="margin:.2rem 0 1rem;font-size:.95rem">Checking whether the model is online...</p>
 <p>A 124M-parameter GPT-2-style language model built from scratch in PyTorch: FineWeb-Edu data, uint16 shards,
 pretraining on a free Kaggle T4, evaluation, and an instruction-tuned text-cleanup Editor.</p>
