@@ -64,7 +64,7 @@ Options: `--no-docker` (run `serve_frontend.py` directly), `--keep-server` (leav
 | Symptom | Fix |
 |---|---|
 | `Docker is not running` | Start Docker Desktop, or use `--no-docker`. |
-| `cloudflared not found` | Install it (above) and open a new terminal. |
+| `cloudflared not found` | It is not installed: `winget install --id Cloudflare.cloudflared`. (The script also looks in the default install folders, so a terminal opened before the install is fine.) |
 | Stuck at "waiting for the local server" | Run `docker compose logs app`; the first build downloads PyTorch. |
 | Site says offline while the script says ONLINE | Wait a few seconds and reload (the site caches the address for 20 s). Check the address opens `/api/health` in a browser. |
 | Playground request fails with a CORS error | You changed the site's domain; pass `--cors https://your-domain`. |

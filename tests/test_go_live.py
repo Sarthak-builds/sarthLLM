@@ -86,3 +86,25 @@ def test_command_line_help_runs():
     result = subprocess.run([sys.executable, str(script), "--help"], capture_output=True, text=True)
     assert result.returncode == 0
     assert "--mark-offline" in result.stdout
+
+
+def test_find_cloudflared_prefers_path(monkeypatch):
+    monkeypatch.setattr(go_live.shutil, "which", lambda name: "/usr/bin/cloudflared")
+    assert go_live.find_cloudflared() == "/usr/bin/cloudflared"
+
+
+def test_find_cloudflared_falls_back_to_the_default_install_folder(monkeypatch, tmp_path):
+    exe = tmp_path / "cloudflared" / "cloudflared.exe"
+    exe.parent.mkdir()
+    exe.write_bytes(b"")
+    monkeypatch.setattr(go_live.shutil, "which", lambda name: None)
+    monkeypatch.setenv("PROGRAMFILES(X86)", str(tmp_path))
+    assert go_live.find_cloudflared() == str(exe)
+
+
+def test_find_cloudflared_returns_none_when_missing(monkeypatch, tmp_path):
+    monkeypatch.setattr(go_live.shutil, "which", lambda name: None)
+    for var in ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA"):
+        monkeypatch.setenv(var, str(tmp_path))
+    monkeypatch.setattr(go_live.Path, "is_file", lambda self: False)
+    assert go_live.find_cloudflared() is None

@@ -106,10 +106,37 @@ def stop_server(process, use_docker):
         process.terminate()
 
 
-def open_tunnel(port):
+def find_cloudflared():
+    """Path to cloudflared: on PATH, else its default install folder (a terminal opened before the install
+    does not have it on PATH yet)."""
+    found = shutil.which("cloudflared")
+    if found:
+        return found
+    candidates = [
+        Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"))
+        / "cloudflared"
+        / "cloudflared.exe",
+        Path(os.environ.get("PROGRAMFILES", r"C:\Program Files"))
+        / "cloudflared"
+        / "cloudflared.exe",
+        Path(os.environ.get("LOCALAPPDATA", ""))
+        / "Microsoft"
+        / "WinGet"
+        / "Links"
+        / "cloudflared.exe",
+        Path("/opt/homebrew/bin/cloudflared"),
+        Path("/usr/local/bin/cloudflared"),
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def open_tunnel(port, executable="cloudflared"):
     """Starts cloudflared and returns (process, public URL); raises RuntimeError with its last lines."""
     process = subprocess.Popen(
-        ["cloudflared", "tunnel", "--url", f"http://127.0.0.1:{port}", "--no-autoupdate"],
+        [executable, "tunnel", "--url", f"http://127.0.0.1:{port}", "--no-autoupdate"],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -128,11 +155,11 @@ def open_tunnel(port):
     raise RuntimeError("cloudflared did not report a tunnel address: " + " | ".join(tail))
 
 
-def open_tunnel_with_retry(port, attempts=4, wait=20):
+def open_tunnel_with_retry(port, executable="cloudflared", attempts=4, wait=20):
     """Quick tunnels are rate limited (HTTP 429) and the request sometimes times out: retry with backoff."""
     for attempt in range(1, attempts + 1):
         try:
-            return open_tunnel(port)
+            return open_tunnel(port, executable)
         except RuntimeError as error:
             if attempt == attempts:
                 raise SystemExit(str(error)) from error
@@ -152,7 +179,8 @@ def main(args):
         publish(api, args.space, registry_payload(None))
         print("Published: model offline.")
         return
-    if not shutil.which("cloudflared"):
+    cloudflared = find_cloudflared()
+    if not cloudflared:
         raise SystemExit(
             "cloudflared not found. Install it: winget install --id Cloudflare.cloudflared "
             "(Windows) or brew install cloudflared (macOS), then reopen the terminal."
@@ -174,7 +202,7 @@ def main(args):
         server = start_server(args.port, args.cors, use_docker)
         wait_until(lambda: health_ok(local), 180, "the local server")
         print("Opening the tunnel ...")
-        tunnel, url = open_tunnel_with_retry(args.port)
+        tunnel, url = open_tunnel_with_retry(args.port, cloudflared)
         wait_until(lambda: health_ok(url), 90, "the tunnel to answer")
         publish(api, args.space, registry_payload(url))
         print(
