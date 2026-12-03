@@ -15,6 +15,16 @@ export function useExternalLinks() {
   ].filter((l): l is { label: string; href: string; note: string } => Boolean(l.href))
 }
 
+/** The maintainer's own profiles, shown in the footer only. */
+export function useAuthorLinks() {
+  const { links } = useProject().project
+  return [
+    { label: 'Portfolio', href: links.author_portfolio },
+    { label: 'GitHub', href: links.author_github },
+    { label: 'Twitter / X', href: links.author_twitter },
+  ].filter((l): l is { label: string; href: string } => Boolean(l.href))
+}
+
 const GROUPS: { title: string; match: RegExp }[] = [
   { title: 'Project', match: /GitHub|dashboard/i },
   { title: 'Run it', match: /locally|Space/i },
@@ -23,14 +33,16 @@ const GROUPS: { title: string; match: RegExp }[] = [
 
 export function FooterLinks() {
   const links = useExternalLinks()
+  const author = useAuthorLinks()
   const used = new Set<string>()
   const groups = GROUPS.map((g) => {
     const items = links.filter((l) => !used.has(l.href) && g.match.test(l.label))
     items.forEach((l) => used.add(l.href))
     return { title: g.title, items }
   }).filter((g) => g.items.length)
+  if (author.length) groups.push({ title: 'Built by', items: author.map((l) => ({ ...l, note: '' })) })
   return (
-    <nav aria-label="Project links" className="grid gap-8 text-sm sm:grid-cols-3">
+    <nav aria-label="Project links" className="grid gap-8 text-sm sm:grid-cols-2 lg:grid-cols-4">
       {groups.map((g) => (
         <div key={g.title}>
           <h2 className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">{g.title}</h2>

@@ -208,6 +208,8 @@ The annotated tree is in [`docs/project-structure.md`](docs/project-structure.md
 
 ## Links
 
+Built by Sarthak: [portfolio](https://sarthakbuilds.in), [GitHub](https://github.com/Sarthak-builds), [Twitter / X](https://x.com/sarthakhq).
+
 - Dashboard: <https://sarthllm.vercel.app>
 - Project page: <https://huggingface.co/spaces/Sarthakhq/sarthllm>
 - Source code: [Sarthak-builds/sarthLLM](https://github.com/Sarthak-builds/sarthLLM)

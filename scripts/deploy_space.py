@@ -51,6 +51,7 @@ pretraining on a free Kaggle T4, evaluation, and an instruction-tuned text-clean
 <a href="https://huggingface.co/Sarthakhq/sarthllm-sft-runs">SFT runs</a> (private)</li>
 <li><a href="https://huggingface.co/datasets/Sarthakhq/sarthllm-fineweb-edu-1b">Dataset</a></li>
 </ul>
+<p>Built by Sarthak: <a href="https://sarthakbuilds.in">portfolio</a>, <a href="https://github.com/Sarthak-builds">GitHub</a>, <a href="https://x.com/sarthakhq">Twitter / X</a>.</p>
 <p>The model needs PyTorch and a 0.5 GB checkpoint, so generation runs locally rather than on this page.</p>
 <script>
 fetch("api.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
