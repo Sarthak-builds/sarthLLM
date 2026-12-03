@@ -114,6 +114,9 @@ def main():
             "hf_space": "https://huggingface.co/spaces/Sarthakhq/sarthllm",
             "run_locally": "https://github.com/Sarthak-builds/sarthLLM/blob/main/docs/runbooks/docker.md",
             "live_site": "https://sarthllm.vercel.app",
+            "author_github": "https://github.com/Sarthak-builds",
+            "author_twitter": "https://x.com/sarthakhq",
+            "author_portfolio": "https://sarthakbuilds.in",
         },
         "status": [
             {

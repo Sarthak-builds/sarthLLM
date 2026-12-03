@@ -18,6 +18,7 @@ export interface ProjectData {
     links: {
       github: string; hf_runs: string; hf_data: string
       hf_sft_runs?: string; hf_space?: string; run_locally?: string; live_site?: string
+      author_github?: string; author_twitter?: string; author_portfolio?: string
     }
     status: StatusItem[]
   }
