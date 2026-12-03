@@ -29,7 +29,12 @@ otherwise.
 uv run python scripts/deploy_space.py --space Sarthakhq/sarthllm   # needs HF_TOKEN (write)
 ```
 
-## If you later want a public playground
+## Playground availability
+
+The site header and the Playground page show whether the model is reachable. To make it reachable from your PC,
+use [go live](go-live.md) (Docker + a free Cloudflare quick tunnel).
+
+## If you later want an always-on playground
 
 Any host that runs the Docker image works: a Hugging Face Docker Space (PRO), Google Cloud Run, or a
 local container exposed with a tunnel. Build the site with `VITE_API_BASE` set to its URL and allow the

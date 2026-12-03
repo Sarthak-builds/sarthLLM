@@ -48,4 +48,6 @@ docker compose logs app                   # shows which weights were loaded
   `runs/sft/best.pt`, or copy it from the SFT Hub repo into `artifacts/runs/sft/`.
 - **Build fails on the CPU torch step:** check network access to `download.pytorch.org`.
 
+To share this container with others through a free tunnel, see [go live](go-live.md).
+
 The reasoning is in [ADR-0017](../adr/0017-docker-and-ci-quality-gates.md).

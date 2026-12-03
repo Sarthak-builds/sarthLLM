@@ -14,8 +14,10 @@ Git Bash or PowerShell (the commands are the same).
 | SFT runs (private) | <https://huggingface.co/Sarthakhq/sarthllm-sft-runs> |
 | Dataset (private) | <https://huggingface.co/datasets/Sarthakhq/sarthllm-fineweb-edu-1b> |
 
-The hosted dashboard cannot generate text: the model needs PyTorch and a 0.5 GB checkpoint. The
-playground runs on your own machine, as below ([why](adr/0018-split-deployment.md)).
+The hosted dashboard's header shows **Model online / offline**. The model needs PyTorch and a 0.5 GB checkpoint,
+so it runs on the maintainer's PC behind a free tunnel during live sessions
+([how](runbooks/go-live.md)). To run your own, see below; to put *your* copy online for others, see
+[Path D](#path-d-put-your-copy-online-from-your-pc).
 
 ## What you need
 
@@ -87,6 +89,17 @@ uv run python scripts/serve_frontend.py      # http://127.0.0.1:8000 (site + /ap
 ```
 
 For frontend work, run `npm run web:dev` (port 5173, proxies `/api` to port 8000) next to the server.
+
+## Path D: put your copy online from your PC
+
+See the [go-live runbook](runbooks/go-live.md). In short: install Docker and `cloudflared`, set a write-scope
+`HF_TOKEN`, point `--space` at a Hugging Face Space you own, then:
+
+```bash
+uv run python scripts/go_live.py        # Ctrl+C to go offline
+```
+
+For your own deployment, change `REGISTRY_URL` in `apps/web/src/lib/apiBase.ts` to your Space's `api.json`.
 
 ## Environment variables
 

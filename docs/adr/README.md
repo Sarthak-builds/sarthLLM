@@ -24,6 +24,7 @@ Consequences, Alternatives. Start from [`0000-template.md`](0000-template.md).
 | [0016](0016-secrets-and-private-hub-repos.md) | Secrets via environment; private Hub repos | accepted |
 | [0017](0017-docker-and-ci-quality-gates.md) | CPU Docker image for the dashboard; CI quality gates | accepted |
 | [0018](0018-split-deployment.md) | Static dashboard on Vercel, model API on a Hugging Face Space | accepted |
+| [0019](0019-local-model-behind-a-tunnel.md) | Model on the maintainer's PC behind a Cloudflare quick tunnel | accepted |
 
 The previous single-file catalogue lives on as [`../designdecisions.md`](../designdecisions.md)
 (legacy index) and [`../designdecisions-detail.md`](../designdecisions-detail.md).

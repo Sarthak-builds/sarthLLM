@@ -50,7 +50,7 @@ export default function PlaygroundPage() {
     <>
       <PageHeader
         title="Playground"
-        description="Run the trained model locally: continue a prompt with the base model, or ask the fine-tuned editor to repair noisy text."
+        description="Continue a prompt with the base model, or ask the fine-tuned editor to repair noisy text. It works whenever the header says Model online."
       />
 
       {status === 'checking' && (
@@ -62,11 +62,12 @@ export default function PlaygroundPage() {
       {status === 'offline' && (
         <Alert className="mb-6">
           <ServerOffIcon />
-          <AlertTitle>API offline</AlertTitle>
+          <AlertTitle>Model offline</AlertTitle>
           <AlertDescription>
             <p>
-              The model runs on a local server, so this hosted copy of the site cannot generate text. Start it
-              with <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">docker compose up</code> (or{' '}
+              The model runs on the maintainer&apos;s computer and is online only during live sessions, so there is
+              nothing to connect to right now. Come back later, or run your own copy: start it with{' '}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">docker compose up</code> (or{' '}
               <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{START_COMMAND}</code>) and open{' '}
               <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">http://localhost:8000/playground</code>.
             </p>

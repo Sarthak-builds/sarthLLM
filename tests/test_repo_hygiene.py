@@ -25,10 +25,10 @@ def test_dockerfile_runs_as_non_root_and_copies_no_secrets():
     assert not any(".env" in line or "kaggle" in line for line in copied)
 
 
-def test_compose_passes_only_the_hub_token():
+def test_compose_passes_only_the_hub_token_and_cors_origin():
     compose = yaml.safe_load(read("docker-compose.yml"))
     service = compose["services"]["app"]
-    assert set(service["environment"]) == {"HF_TOKEN"}
+    assert set(service["environment"]) == {"HF_TOKEN", "SARTHLLM_CORS_ORIGIN"}
     assert "env_file" not in service  # Kaggle keys in .env must never reach the container
     assert service["volumes"][0].endswith(":ro")
 

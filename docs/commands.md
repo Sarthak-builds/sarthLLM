@@ -79,6 +79,17 @@ All commands run from the repository root. `uv run` uses the project environment
 Needs `KAGGLE_USERNAME`, `KAGGLE_KEY` and `pip install kaggle`; attach `HF_TOKEN` as a Kaggle secret in
 each notebook ([runbook](runbooks/kaggle.md)).
 
+## Go live (Docker + Cloudflare tunnel)
+
+| Command | What it does |
+|---|---|
+| `uv run python scripts/go_live.py` | start the container, open a tunnel, publish the address; Ctrl+C goes offline |
+| `uv run python scripts/go_live.py --no-docker` | run the server with Python instead of Docker |
+| `uv run python scripts/go_live.py --mark-offline` | only publish the "offline" marker |
+| `winget install --id Cloudflare.cloudflared` | install the tunnel client (Windows; `brew install cloudflared` on macOS) |
+
+See [runbooks/go-live.md](runbooks/go-live.md).
+
 ## Publish
 
 | Command | What it does |

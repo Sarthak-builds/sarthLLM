@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/logo-dark.svg">
+    <img src="apps/web/public/logo.svg" alt="SarthLLM" height="64">
+  </picture>
+</p>
+
 # SarthLLM
 
 [![CI](https://github.com/Sarthak-builds/sarthLLM/actions/workflows/ci.yml/badge.svg)](https://github.com/Sarthak-builds/sarthLLM/actions/workflows/ci.yml)
@@ -22,11 +29,13 @@ can and cannot do.
 | Dashboard (static) | <https://sarthllm.vercel.app> |
 | Project page on Hugging Face | <https://huggingface.co/spaces/Sarthakhq/sarthllm> |
 | Source code | <https://github.com/Sarthak-builds/sarthLLM> |
-| Playground (needs the model) | run it yourself: `docker compose up --build`, then <http://localhost:8000/playground> |
+| Playground | on <https://sarthllm.vercel.app/playground> whenever the header says **Model online** (the model runs on the maintainer's PC through a tunnel); or run your own: `docker compose up --build`, then <http://localhost:8000/playground> |
 
-The hosted dashboard shows the architecture, data, training and evaluation results. It cannot
-generate text, because the model needs PyTorch and a 0.5 GB checkpoint; see
-[why](docs/adr/0018-split-deployment.md) and [run your own copy](docs/getting-started.md).
+The hosted dashboard shows the architecture, data, training and evaluation results, and its header shows
+whether the model is **online or offline**. The model needs PyTorch and a 0.5 GB checkpoint, so it runs on the
+maintainer's PC behind a free Cloudflare tunnel during live sessions
+([how](docs/runbooks/go-live.md), [why](docs/adr/0019-local-model-behind-a-tunnel.md)). You can also
+[run your own copy](docs/getting-started.md).
 
 ## Results at a glance
 
@@ -189,12 +198,12 @@ The annotated tree is in [`docs/project-structure.md`](docs/project-structure.md
 | [`docs/commands.md`](docs/commands.md) | Every command in one place |
 | [`docs/README.md`](docs/README.md) | Documentation index |
 | [`docs/architecture.md`](docs/architecture.md) | System diagram and how each part works |
-| [`docs/adr/`](docs/adr/README.md) | Why it is built this way: 18 decision records |
+| [`docs/adr/`](docs/adr/README.md) | Why it is built this way: 19 decision records |
 | [`GLOSSARY.md`](GLOSSARY.md) | The project's vocabulary |
 | [`docs/metadata.md`](docs/metadata.md) | Settings, logs and results of run-001 |
 | [`docs/evaluation_review.md`](docs/evaluation_review.md) | Critical review of the evaluation |
 | [`docs/instruction_tuning.md`](docs/instruction_tuning.md) | SFT design and first results |
-| [`docs/runbooks/`](docs/runbooks/README.md) | Operational procedures: Kaggle, Docker, deploy |
+| [`docs/runbooks/`](docs/runbooks/README.md) | Operational procedures: Kaggle, Docker, deploy, go live |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md) | Workflow and secrets policy |
 
 ## Links
@@ -224,8 +233,9 @@ planned.
   check), and synthetic corruption may not match real messy text.
 - The base model is a v1. A Llama-style v2 (RMSNorm, RoPE, GQA, SwiGLU) is planned on the same data
   for a fair comparison ([ADR-0015](docs/adr/0015-deferred-and-rejected-ideas.md)).
-- The playground needs a local server and weights; the hosted site is static and cannot generate
-  text ([ADR-0018](docs/adr/0018-split-deployment.md)).
+- The hosted playground works only while the maintainer's PC is live (the header shows online/offline); the
+  site itself is static ([ADR-0018](docs/adr/0018-split-deployment.md),
+  [ADR-0019](docs/adr/0019-local-model-behind-a-tunnel.md)).
 
 ## Data and license
 
