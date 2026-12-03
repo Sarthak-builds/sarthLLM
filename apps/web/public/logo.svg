@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 64" role="img" aria-label="SarthLLM">
   <title>SarthLLM</title>
-  <rect width="64" height="64" rx="14" fill="#0b0b0b"/>
+  <rect x="1" y="1" width="62" height="62" rx="13" fill="#ffffff" stroke="#16a34a" stroke-opacity="0.45" stroke-width="2"/>
   <g>
-    <rect x="10.5" y="10.5" width="11" height="11" rx="2.5" fill="#e11d2e"/>
-    <rect x="26.5" y="10.5" width="11" height="11" rx="2.5" fill="none" stroke="#ffffff" stroke-opacity="0.22"/>
-    <rect x="42.5" y="10.5" width="11" height="11" rx="2.5" fill="none" stroke="#ffffff" stroke-opacity="0.22"/>
-    <rect x="10.5" y="26.5" width="11" height="11" rx="2.5" fill="#ffffff" fill-opacity="0.9"/>
-    <rect x="26.5" y="26.5" width="11" height="11" rx="2.5" fill="#e11d2e"/>
-    <rect x="42.5" y="26.5" width="11" height="11" rx="2.5" fill="none" stroke="#ffffff" stroke-opacity="0.22"/>
-    <rect x="10.5" y="42.5" width="11" height="11" rx="2.5" fill="#ffffff" fill-opacity="0.9"/>
-    <rect x="26.5" y="42.5" width="11" height="11" rx="2.5" fill="#ffffff" fill-opacity="0.6"/>
-    <rect x="42.5" y="42.5" width="11" height="11" rx="2.5" fill="#e11d2e"/>
+    <rect x="10.5" y="10.5" width="11" height="11" rx="2.5" fill="#16a34a"/>
+    <rect x="26.5" y="10.5" width="11" height="11" rx="2.5" fill="none" stroke="#16a34a" stroke-opacity="0.3"/>
+    <rect x="42.5" y="10.5" width="11" height="11" rx="2.5" fill="none" stroke="#16a34a" stroke-opacity="0.3"/>
+    <rect x="10.5" y="26.5" width="11" height="11" rx="2.5" fill="#16a34a" fill-opacity="0.45"/>
+    <rect x="26.5" y="26.5" width="11" height="11" rx="2.5" fill="#16a34a"/>
+    <rect x="42.5" y="26.5" width="11" height="11" rx="2.5" fill="none" stroke="#16a34a" stroke-opacity="0.3"/>
+    <rect x="10.5" y="42.5" width="11" height="11" rx="2.5" fill="#16a34a" fill-opacity="0.45"/>
+    <rect x="26.5" y="42.5" width="11" height="11" rx="2.5" fill="#16a34a" fill-opacity="0.7"/>
+    <rect x="42.5" y="42.5" width="11" height="11" rx="2.5" fill="#16a34a"/>
   </g>
-  <text x="78" y="43" font-family="Geist, Inter, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="-1" fill="#0b0b0b">Sarth<tspan fill="#e11d2e">LLM</tspan></text>
+  <text x="78" y="43" font-family="Geist, Inter, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="-1" fill="#14181f">Sarth<tspan fill="#16a34a">LLM</tspan></text>
 </svg>
