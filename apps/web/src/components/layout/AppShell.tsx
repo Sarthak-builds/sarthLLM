@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { ThemeToggle } from './theme'
 import { cn } from '@/lib/utils'
 import { FooterLinks } from './ExternalLinks'
+import { ApiStatus } from './ApiStatus'
 
 export const NAV = [
   { to: '/', label: 'Overview', end: true },
@@ -13,14 +14,35 @@ export const NAV = [
   { to: '/playground', label: 'Playground', end: false },
 ]
 
-/** Four cells = a token window; the lit one is the next token being predicted. */
-function Mark() {
+/** The logo icon: a causal attention mask. Each token sees itself (red) and the past; the future is empty. */
+export function LogoMark({ className = 'size-7' }: { className?: string }) {
+  const cell = (x: number, y: number, fill?: string, opacity = 1) => (
+    <rect
+      key={`${x}-${y}`}
+      x={x}
+      y={y}
+      width="11"
+      height="11"
+      rx="2.5"
+      fill={fill ?? 'none'}
+      fillOpacity={fill ? opacity : undefined}
+      stroke={fill ? undefined : '#fff'}
+      strokeOpacity={fill ? undefined : 0.2}
+    />
+  )
   return (
-    <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
-      <rect x="1" y="1" width="8" height="8" rx="2" fill="currentColor" opacity="0.35" />
-      <rect x="11" y="1" width="8" height="8" rx="2" fill="currentColor" opacity="0.55" />
-      <rect x="1" y="11" width="8" height="8" rx="2" fill="currentColor" opacity="0.75" />
-      <rect x="11" y="11" width="8" height="8" rx="2" fill="var(--primary)" />
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      <rect width="64" height="64" rx="14" fill="#0b0b0b" />
+      <rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#fff" strokeOpacity="0.16" strokeWidth="2" />
+      {cell(10.5, 10.5, '#e11d2e')}
+      {cell(26.5, 10.5)}
+      {cell(42.5, 10.5)}
+      {cell(10.5, 26.5, '#fff', 0.9)}
+      {cell(26.5, 26.5, '#e11d2e')}
+      {cell(42.5, 26.5)}
+      {cell(10.5, 42.5, '#fff', 0.9)}
+      {cell(26.5, 42.5, '#fff', 0.6)}
+      {cell(42.5, 42.5, '#e11d2e')}
     </svg>
   )
 }
@@ -36,9 +58,11 @@ export function AppShell() {
       </a>
       <header className="sticky top-0 z-40 border-b bg-background/95">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <NavLink to="/" className="mr-auto flex items-center gap-2 font-semibold tracking-tight md:mr-0">
-            <Mark />
-            SarthLLM
+          <NavLink to="/" className="mr-auto flex items-center gap-2.5 text-lg font-bold tracking-tight md:mr-0">
+            <LogoMark />
+            <span>
+              Sarth<span className="text-[#e11d2e] dark:text-[#ff3b4a]">LLM</span>
+            </span>
           </NavLink>
           <nav aria-label="Primary" className="order-last flex w-full gap-1 overflow-x-auto md:order-none md:w-auto md:flex-1">
             {NAV.map((item) => (
@@ -57,7 +81,10 @@ export function AppShell() {
               </NavLink>
             ))}
           </nav>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <ApiStatus />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <main id="main" className="mx-auto max-w-7xl px-4 py-10 md:py-14">

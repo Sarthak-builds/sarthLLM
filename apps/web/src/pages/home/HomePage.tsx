@@ -11,7 +11,7 @@ const SECTIONS = [
   { to: '/data', title: 'Data', desc: 'FineWeb-Edu, tokenization and the uint16 shard layout.' },
   { to: '/training', title: 'Training', desc: 'Loss curves, learning-rate schedule and throughput for both runs.' },
   { to: '/evaluation', title: 'Evaluation', desc: 'Held-out loss, perplexity, HellaSwag, the Editor against its baselines, and sample text.' },
-  { to: '/playground', title: 'Playground', desc: 'Generate with the model. Runs on a local server, not on this hosted copy.' },
+  { to: '/playground', title: 'Playground', desc: 'Generate with the model whenever the header shows Model online.' },
 ]
 
 function stateInfo(item: StatusItem): { label: string; tone: 'done' | 'smoke' | 'pending' } {

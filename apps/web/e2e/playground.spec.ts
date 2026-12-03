@@ -34,7 +34,7 @@ test('offline state explains how to start the server', async ({ page }) => {
   await mockApi(page, { online: false })
   await page.goto('/playground')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Playground')
-  await expect(page.getByText('API offline')).toBeVisible()
+  await expect(page.getByText(/nothing to connect to right now/)).toBeVisible()
   await expect(page.getByText('uv run python scripts/serve_frontend.py')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Generate' })).toBeDisabled()
   await page.screenshot({ path: `${shots}/offline.png`, fullPage: true })

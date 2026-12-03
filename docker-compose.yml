@@ -8,6 +8,8 @@ services:
     environment:
       # only the Hub token is passed in; Kaggle keys never enter the container
       HF_TOKEN: ${HF_TOKEN:-}
+      # origins allowed to call the API from another site (the hosted dashboard)
+      SARTHLLM_CORS_ORIGIN: ${SARTHLLM_CORS_ORIGIN:-https://sarthllm.vercel.app}
     volumes:
       # weights live in artifacts/runs/{pretrain,sft}/best.pt; mounted read-only
       - ./artifacts:/app/artifacts:ro

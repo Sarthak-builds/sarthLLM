@@ -29,7 +29,7 @@ describe('PlaygroundPage', () => {
   it('shows the offline state with the start command', async () => {
     mockApi(false)
     render(<PlaygroundPage />)
-    expect(await screen.findByText('API offline')).toBeInTheDocument()
+    expect(await screen.findByText('Model offline')).toBeInTheDocument()
     expect(screen.getByText(/uv run python scripts\/serve_frontend.py/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /generate/i })).toBeDisabled()
   })

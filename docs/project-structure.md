@@ -66,8 +66,8 @@ sarthllm/
 │   ├── getting-started.md       run your own copy: setups, env vars, weights, live links
 │   ├── commands.md              every command in one place
 │   ├── project-structure.md     this file
-│   ├── adr/                     architecture decision records (template + 0001-0018)
-│   ├── runbooks/                procedures: Kaggle, Docker, deploy
+│   ├── adr/                     architecture decision records (template + 0001-0019)
+│   ├── runbooks/                procedures: Kaggle, Docker, deploy, go live
 │   ├── designdecisions.md       legacy id -> ADR map
 │   ├── designdecisions-detail.md  original long-form catalogue
 │   ├── metadata.md              run-001 settings, logs, results

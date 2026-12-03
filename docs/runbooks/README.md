@@ -6,6 +6,7 @@ reasons behind it are in the [ADRs](../adr/README.md).
 | Runbook | Use it when | Status |
 |---|---|---|
 | [Kaggle training and SFT](kaggle.md) | You want to run pretraining or fine-tuning on a free Kaggle T4 | added by the Kaggle workstream |
+| [Go live](go-live.md) | You want people to try the playground from your PC (Docker + free tunnel) | available |
 | [Deploy](deploy.md) | You want the site on Vercel and the playground on a Hugging Face Space | available |
 | [Docker](docker.md) | You want the site and playground without installing Python or Node | available |
 | [Python setup](../01-python-setup/README.md) | First-time local environment with `uv` | available |

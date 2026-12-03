@@ -34,7 +34,13 @@ INDEX = """<!doctype html>
  body{font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;line-height:1.5;color:#111}
  a{color:#2563eb} li{margin:.4rem 0} @media(prefers-color-scheme:dark){body{background:#0b0f19;color:#e5e7eb}a{color:#7aa2ff}}
 </style></head><body>
-<h1>SarthLLM</h1>
+<h1 style="display:flex;align-items:center;gap:.6rem;margin-bottom:.2rem">
+<svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b0b0b"/>
+<rect x="10.5" y="10.5" width="11" height="11" rx="2.5" fill="#e11d2e"/><rect x="26.5" y="26.5" width="11" height="11" rx="2.5" fill="#e11d2e"/>
+<rect x="42.5" y="42.5" width="11" height="11" rx="2.5" fill="#e11d2e"/><rect x="10.5" y="26.5" width="11" height="11" rx="2.5" fill="#fff" fill-opacity=".9"/>
+<rect x="10.5" y="42.5" width="11" height="11" rx="2.5" fill="#fff" fill-opacity=".9"/><rect x="26.5" y="42.5" width="11" height="11" rx="2.5" fill="#fff" fill-opacity=".6"/></svg>
+Sarth<span style="color:#e11d2e">LLM</span></h1>
+<p id="status" style="margin:.2rem 0 1rem;font-size:.95rem">Checking whether the model is online...</p>
 <p>A 124M-parameter GPT-2-style language model built from scratch in PyTorch: FineWeb-Edu data, uint16 shards,
 pretraining on a free Kaggle T4, evaluation, and an instruction-tuned text-cleanup Editor.</p>
 <ul>
@@ -46,6 +52,13 @@ pretraining on a free Kaggle T4, evaluation, and an instruction-tuned text-clean
 <li><a href="https://huggingface.co/datasets/Sarthakhq/sarthllm-fineweb-edu-1b">Dataset</a></li>
 </ul>
 <p>The model needs PyTorch and a 0.5 GB checkpoint, so generation runs locally rather than on this page.</p>
+<script>
+fetch("api.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+  if(!d.url) throw 0;
+  return fetch(d.url+"/api/health",{cache:"no-store"}).then(r=>r.json()).then(h=>{if(!h.ok) throw 0; return d.url})
+}).then(u=>{document.getElementById("status").innerHTML='● <b>Model online</b> - <a href="https://sarthllm.vercel.app/playground">open the playground</a>'})
+.catch(()=>{document.getElementById("status").textContent="○ Model offline - it runs on the maintainer's PC during live sessions."});
+</script>
 </body></html>
 """
 
