@@ -12,12 +12,13 @@ ROOT = Path(__file__).resolve().parents[1]
 KAGGLE_DIR = ROOT / "kaggle"
 BUILD_DIR = ROOT / "artifacts" / "kaggle_build"
 STAGING_DIR = ROOT / "artifacts" / "kaggle_output"
-STAGES = ("pretrain", "sft", "eval")
+STAGES = ("pretrain", "pretrain2", "sft", "eval")
 PLACEHOLDER_USER = "<KAGGLE_USERNAME>"
 
 # kernel output files (relative to artifacts/) that `pull` copies into the repo
 PULL_PATTERNS = {
     "pretrain": ["runs/pretrain/metrics.jsonl", "runs/pretrain/best.pt"],
+    "pretrain2": ["runs/pretrain2/metrics.jsonl", "runs/pretrain2/best.pt"],
     "sft": ["runs/sft/metrics.jsonl", "runs/sft/best.pt", "sft/*.jsonl", "sft/meta.json"],
     "eval": ["eval/*.json"],
 }

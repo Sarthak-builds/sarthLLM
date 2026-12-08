@@ -243,3 +243,45 @@ def test_load_latest_without_checkpoints_is_none(tmp_path):
 def test_sigterm_handler_raises_keyboard_interrupt():
     with pytest.raises(KeyboardInterrupt):
         pretrain.raise_keyboard_interrupt(15, None)
+
+
+def continued_config(config_path, tmp_path, init_path):
+    config = yaml.safe_load(config_path.read_text())
+    config.update(
+        fresh_data_after_tokens=1000,
+        init_from=str(init_path),
+        out_dir=str(tmp_path / "run2"),
+        max_steps=3,
+    )
+    path = tmp_path / "continue.yaml"
+    path.write_text(yaml.safe_dump(config))
+    return path
+
+
+def test_fresh_data_trains_after_the_first_runs_tokens_and_keeps_its_test_set(run, tmp_path):
+    config_path, _ = run
+    tc = pretrain.load_train_config(continued_config(config_path, tmp_path, "unused.pt"), [])
+    train_ds, test_ds = pretrain.build_datasets(tc)
+    context = TINY["context_length"]
+    test_starts = [test_ds.dataset.start + i * context for i in test_ds.indices]
+    assert max(test_starts) + context < 1000  # held-out text comes from the first run's tokens
+    assert train_ds.start >= 1000 - context  # training starts where the first run stopped
+    assert train_ds.start % context == 0 and len(train_ds) > 0
+    # identical to the split the first run used, so test losses are comparable
+    first = pretrain.load_train_config(config_path, [])
+    first.update(max_tokens=1000)
+    _, first_test = pretrain.build_datasets(first)
+    assert list(first_test.indices) == list(test_ds.indices)
+
+
+def test_init_from_warm_starts_a_new_run(run, tmp_path, capsys):
+    config_path, _ = run
+    torch_model = SarthLLM(TINY)
+    init_path = tmp_path / "init.pt"
+    import torch
+
+    torch.save({"model": torch_model.state_dict(), "step": 99}, init_path)
+    path = continued_config(config_path, tmp_path, init_path)
+    pretrain.main(path, [])
+    assert "initialised from" in capsys.readouterr().out
+    assert (tmp_path / "run2" / "metrics.jsonl").exists()

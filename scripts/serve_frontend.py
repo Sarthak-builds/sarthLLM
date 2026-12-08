@@ -15,7 +15,9 @@ from sarthllm.data.tokenizer import EOT_ID, decode, encode
 from sarthllm.model.config import cfg as DEFAULT_CFG
 from sarthllm.model.generate import generate
 from sarthllm.model.llm import SarthLLM
+from sarthllm.sft.decode import decode_budget
 from sarthllm.sft.format import build_prompt
+from sarthllm.sft.metrics import guard_edit
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "apps" / "web" / "dist"
@@ -103,6 +105,10 @@ def parse_request(body):
     max_new_tokens = _number(body, "max_new_tokens", 20, 1, 64, int)
     temperature = _number(body, "temperature", 0.8, 0.0, 1.5, float)
     top_k = _number(body, "top_k", 50, 1, 200, int)
+    # base text loops without a mild penalty; the Editor must copy most tokens, so it gets none
+    repetition_penalty = _number(
+        body, "repetition_penalty", 1.0 if mode == "sft" else 1.1, 1.0, 2.0, float
+    )
     if mode == "sft":
         task = body.get("task", "combined")
         if task not in TASKS:
@@ -126,7 +132,13 @@ def parse_request(body):
     return (
         mode,
         prompt,
-        {"max_new_tokens": max_new_tokens, "temperature": temperature, "top_k": top_k},
+        {
+            "max_new_tokens": max_new_tokens,
+            "temperature": temperature,
+            "top_k": top_k,
+            "repetition_penalty": repetition_penalty,
+            "source_text": text if mode == "sft" else None,
+        },
     )
 
 
@@ -134,11 +146,19 @@ def run_generation(mode, prompt, params):
     model, step, source = load_model(mode)
     device = next(model.parameters()).device
     ids = encode(prompt)
-    budget = STATE["cfg"]["context_length"] - params["max_new_tokens"]
-    if len(ids) > budget:
-        if mode == "sft":  # truncating the head would cut off the instruction
+    context = STATE["cfg"]["context_length"]
+    if mode == "sft":  # truncating the head would cut off the instruction
+        if len(ids) >= context:
             raise ApiError(400, "input is too long for the model context window")
-        ids = ids[-max(1, budget) :]
+        # an edit is a copy of the input: size the budget to it, and decode greedily
+        max_new_tokens = decode_budget(len(ids), context)
+        temperature = 0.0
+    else:
+        max_new_tokens = params["max_new_tokens"]
+        temperature = params["temperature"]
+        budget = context - max_new_tokens
+        if len(ids) > budget:
+            ids = ids[-max(1, budget) :]
     input_ids = torch.tensor([ids], device=device)
     top_k = min(params["top_k"], STATE["cfg"]["vocab_size"])
     with GENERATE_LOCK:
@@ -146,18 +166,24 @@ def run_generation(mode, prompt, params):
         output = generate(
             model,
             input_ids,
-            params["max_new_tokens"],
-            temperature=params["temperature"],
+            max_new_tokens,
+            temperature=temperature,
             top_k=top_k,
             eos_id=EOT_ID,
+            repetition_penalty=params["repetition_penalty"],
         )
     new_ids = output[0, input_ids.shape[1] :].tolist()
-    if EOT_ID in new_ids:
+    saw_eos = EOT_ID in new_ids
+    if saw_eos:
         new_ids = new_ids[: new_ids.index(EOT_ID)]
     elapsed = time.perf_counter() - started
+    completion, guarded = decode(new_ids), False
+    if mode == "sft":
+        completion, guarded = guard_edit(params["source_text"], completion.strip(), saw_eos)
     return {
         "mode": mode,
-        "completion": decode(new_ids),
+        "completion": completion,
+        "guarded": guarded,
         "new_tokens": len(new_ids),
         "seconds": elapsed,
         "tokens_per_sec": len(new_ids) / elapsed if elapsed else None,

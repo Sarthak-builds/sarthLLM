@@ -18,6 +18,7 @@ DATA_DIR = "artifacts/data/fineweb_edu"
 # files copied into /kaggle/working so `kaggle kernels output` returns them (checkpoints stay on the Hub)
 OUTPUTS = {
     "pretrain": ["runs/pretrain/metrics.jsonl", "runs/pretrain/best.pt"],
+    "pretrain2": ["runs/pretrain2/metrics.jsonl", "runs/pretrain2/best.pt"],
     "sft": ["runs/sft/metrics.jsonl", "runs/sft/best.pt", "sft/*.jsonl", "sft/meta.json"],
     "eval": ["eval/*.json"],
 }
@@ -76,6 +77,14 @@ def stage_pretrain():
     run([sys.executable, "-m", "sarthllm.train.pretrain", "--config", "configs/train.yaml"])
 
 
+def stage_pretrain2():
+    # continued pretraining: warm start from the first run, train on the shards it never saw
+    pull_data()
+    run(
+        [sys.executable, "-m", "sarthllm.train.pretrain", "--config", "configs/train_continue.yaml"]
+    )
+
+
 def stage_sft():
     pull_data()
     run([sys.executable, "-m", "sarthllm.sft.build_data", "--config", "configs/sft.yaml"])
@@ -106,7 +115,12 @@ if __name__ == "__main__":
     load_hf_token()
     install()
     try:
-        {"pretrain": stage_pretrain, "sft": stage_sft, "eval": stage_eval}[STAGE]()
+        {
+            "pretrain": stage_pretrain,
+            "pretrain2": stage_pretrain2,
+            "sft": stage_sft,
+            "eval": stage_eval,
+        }[STAGE]()
     finally:
         try:
             collect_outputs()

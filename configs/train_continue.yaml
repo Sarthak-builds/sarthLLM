@@ -1,0 +1,35 @@
+# Continued pretraining (stage "pretrain2"): warm start from the first run's best.pt and train on the
+# shards it never saw. Test loss is still measured on the first run's held-out text, so numbers compare.
+data_dir: artifacts/data/fineweb_edu
+max_tokens: 1000000000       # all 10 shards
+fresh_data_after_tokens: 500000000   # the first run used the first 500M tokens; train only on what follows
+init_from:                   # weights to start from (a local path also works)
+  repo: Sarthakhq/sarthllm-runs
+  file: best.pt
+test_ratio: 0.01             # must match configs/train.yaml so the held-out windows are identical
+
+micro_batch_size: 4
+tokens_per_step: 262144
+
+# re-warm to a lower peak than the first run (6e-4): the weights are already trained
+peak_lr: 3.0e-4
+min_lr: 3.0e-5
+warmup_steps: 50
+weight_decay: 0.1
+beta1: 0.9
+beta2: 0.95
+grad_clip: 1.0
+
+eval_every: 250
+eval_batches: 20
+checkpoint_every_minutes: 15
+sample_prompt: "Every effort moves you"
+seed: 2104
+
+out_dir: artifacts/runs/pretrain2
+log_every: 10
+max_steps: null
+
+hf_runs_repo: Sarthakhq/sarthllm-pretrain2-runs   # separate private repo so step numbers never clash with run 1
+upload_every_minutes: 60
+max_runtime_minutes: 500                # ~1,900 steps need about 15 h: run it twice, it resumes from the Hub

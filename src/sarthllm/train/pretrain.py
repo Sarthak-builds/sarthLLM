@@ -31,6 +31,8 @@ LOCKED_KEYS = [
     "warmup_steps",
     "weight_decay",
     "seed",
+    "init_from",
+    "fresh_data_after_tokens",
 ]
 
 
@@ -63,6 +65,34 @@ def amp_context(device, enabled):
 def raise_keyboard_interrupt(signum, frame):
     # a SIGTERM (session being stopped) takes the same save-and-exit path as Ctrl+C
     raise KeyboardInterrupt
+
+
+def build_datasets(tc):
+    """(train_ds, test_ds). With fresh_data_after_tokens set, the test set is the one the first run
+    held out (same split of the first N tokens) and training uses only the tokens after it, so a
+    continued run sees new data and is scored on the same held-out text."""
+    context = cfg["context_length"]
+    shards = TokenShards(tc["data_dir"], max_tokens=tc["max_tokens"])
+    fresh_after = tc.get("fresh_data_after_tokens")
+    if not fresh_after:
+        dataset = Sarthllm_Dataset(shards, max_length=context)
+        return train_test_split(dataset, tc["test_ratio"], tc["seed"])
+    old_shards = TokenShards(tc["data_dir"], max_tokens=fresh_after)
+    old_dataset = Sarthllm_Dataset(old_shards, max_length=context)
+    _, test_ds = train_test_split(old_dataset, tc["test_ratio"], tc["seed"])
+    train_ds = Sarthllm_Dataset(shards, max_length=context, start=len(old_dataset) * context)
+    return train_ds, test_ds
+
+
+def load_init_weights(model, spec, device):
+    """Starts a new run from existing weights: a local path, or {repo, file} on the Hub."""
+    if isinstance(spec, dict):
+        from huggingface_hub import hf_hub_download
+
+        spec = hf_hub_download(spec["repo"], spec.get("file", "best.pt"), repo_type="model")
+    state = torch.load(spec, map_location=device, weights_only=True)
+    model.load_state_dict(state["model"])
+    print(f"initialised from {spec} (step {state.get('step')})")
 
 
 def make_train_loader(train_ds, micro_batch_size, sequences_done, seed):
@@ -102,9 +132,7 @@ def main(config_path, overrides):
         pull_latest(out_dir, hub_repo)  # newest checkpoint from the Hub; stops here on a bad token
 
     # data: shards -> windows -> train/test split
-    shards = TokenShards(tc["data_dir"], max_tokens=tc["max_tokens"])
-    dataset = Sarthllm_Dataset(shards, max_length=cfg["context_length"])
-    train_ds, test_ds = train_test_split(dataset, tc["test_ratio"], tc["seed"])
+    train_ds, test_ds = build_datasets(tc)
     test_loader = create_dataloader(test_ds, tc["micro_batch_size"], shuffle=False)
 
     # batch math: micro-batches are accumulated until one optimizer step has tokens_per_step tokens
@@ -139,6 +167,8 @@ def main(config_path, overrides):
         best_test_loss = checkpoint["best_test_loss"]
         del checkpoint
         print(f"resumed from step {start_step}")
+    elif tc.get("init_from"):
+        load_init_weights(model, tc["init_from"], device)  # a new run, warm-started
     if start_step >= total_steps:
         print("training already finished")
         return

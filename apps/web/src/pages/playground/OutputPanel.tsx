@@ -57,6 +57,11 @@ export function OutputPanel({ result, loading, error }: OutputPanelProps) {
           <p className="text-muted-foreground">The generated text appears here.</p>
         )}
       </div>
+      {result?.guarded && !loading && !error && (
+        <p className="text-sm text-muted-foreground">
+          The editor's draft was unreliable, so your input is returned unchanged.
+        </p>
+      )}
       {result && !loading && !error && (
         <ul className="flex flex-wrap gap-2" aria-label="Generation stats">
           <li>
