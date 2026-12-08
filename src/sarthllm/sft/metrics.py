@@ -49,6 +49,21 @@ def is_failure(prediction, reference, saw_eos=True):
     return (not saw_eos) or has_repetition_loop(prediction) or not 0.9 <= length_ratio <= 1.1
 
 
+def guard_edit(source, prediction, saw_eos, length_range=(0.6, 1.5), max_change=0.5):
+    """Safety net for the Editor: an edit should stay close to its input. Returns (text, guarded);
+    when the output ran on, looped, changed size wildly or rewrote most characters, the input is
+    returned unchanged, so the Editor is never worse than doing nothing."""
+    ratio = len(prediction) / max(len(source), 1)
+    bad = (
+        not saw_eos
+        or not prediction.strip()
+        or has_repetition_loop(prediction)
+        or not length_range[0] <= ratio <= length_range[1]
+        or char_error_rate(prediction, source) > max_change
+    )
+    return (source, True) if bad else (prediction, False)
+
+
 def rule_based_fix(task, text):
     """A small deterministic baseline: spacing cleanup only (other tasks stay copy-only)."""
     if task not in ("spacing", "combined"):

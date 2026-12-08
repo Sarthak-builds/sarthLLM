@@ -132,3 +132,17 @@ def test_evaluate_rows_has_baselines():
     assert results["model"]["over_edit_rate"] == 0.0
     assert results["baseline_copy"]["exact_match"] == 0.5
     assert results["baseline_rule"]["exact_match"] == 1.0
+
+
+def test_guard_edit_keeps_good_edits_and_reverts_bad_ones():
+    from sarthllm.sft.metrics import guard_edit
+
+    source = "teh cat sat on the mat"
+    assert guard_edit(source, "the cat sat on the mat", True) == ("the cat sat on the mat", False)
+    assert guard_edit(source, "the cat sat on the mat", False) == (source, True)  # never stopped
+    assert guard_edit(source, "", True) == (source, True)
+    assert guard_edit(source, "the cat the cat the cat the cat the cat", True)[1] is True
+    assert guard_edit(source, "zzzzzzzzzzzzzzzzzzzzzz", True) == (
+        source,
+        True,
+    )  # rewrote everything

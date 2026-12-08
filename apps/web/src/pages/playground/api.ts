@@ -16,6 +16,7 @@ export interface GenerateRequest {
 export interface GenerateResult {
   mode: Mode
   completion: string
+  guarded?: boolean
   new_tokens: number
   seconds: number
   tokens_per_sec: number | null
