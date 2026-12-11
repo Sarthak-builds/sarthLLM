@@ -70,7 +70,7 @@ output_dir: artifacts/sft
 # training recipe (warm start from the pretrained base)
 train:
   base_weights: artifacts/runs/pretrain/best.pt
-  base_repo: Sarthakhq/sarthllm-runs
+  base_repo: Sarthakhq/sarthllm-pretrain2-runs   # run 2 of pretraining (995M tokens); run 1 is Sarthakhq/sarthllm-runs
   out_dir: artifacts/runs/sft
   epochs: 1
   batch_size: 8
@@ -88,6 +88,6 @@ train:
   checkpoint_every_minutes: 10
   upload_every_minutes: 20
   max_minutes: 660              # stop (after saving) before the Kaggle session limit; rerun to resume
-  hf_runs_repo: Sarthakhq/sarthllm-sft-runs   # private Hub repo for resume; needs HF_TOKEN in env; null = off
+  hf_runs_repo: Sarthakhq/sarthllm-sft2-runs   # private Hub repo for resume (the first SFT run lives in sarthllm-sft-runs); needs HF_TOKEN; null = off
   seed: 2104
   max_steps: null
