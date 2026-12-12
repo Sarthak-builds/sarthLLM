@@ -1,33 +1,33 @@
 {
-  "weights": "artifacts\\runs\\pretrain\\best.pt",
+  "weights": "artifacts/runs/pretrain2/best.pt",
   "temperature": 0.8,
   "top_k": 50,
   "seed": 2104,
   "samples": [
     {
       "prompt": "The capital of France is",
-      "greedy": "The capital of France is the capital of France.\nThe capital of France is the capital of France.\nThe capital of France is the capital of France.\nThe capital of France is the capital of France.\nThe capital of France is the capital of France.\n",
-      "sampled": "The capital of France is the seat of the United States Senate.\nThe constitution is the supreme court of the world. It is the supreme court of the world. It is the central government of France, with the Republic of France, the Republic of France, and with the"
+      "greedy": "The capital of France is the capital of the country.\nThe capital of France is the capital of the country.\nThe capital of France is the capital of the country.\nThe capital of France is the capital of the country.\nThe capital of France is the capital of the country.\nThe capital of France is",
+      "sampled": "The capital of France is the seat of state government, and the capital of France is the seat of state government, with the exception of the state legislature with the president of France. The capital of France is the seat of state government, with the exception of the city of Manchuria.\nTo the French, the capital"
     },
     {
       "prompt": "Photosynthesis is the process by which",
-      "greedy": "Photosynthesis is the process by which the body is able to produce a chemical reaction.\nThe process is called the \u201cflux\u201d. The process is called the \u201cflux\u201d. The process is called the \u201cflux\u201d. The process is",
-      "sampled": "Photosynthesis is the process by which the chemical molecules move when there's no oxygen in your body. When you're an organic, chemical, air, and water molecules, all of your body is created by the food you eat. And you do have to be the first to do it"
+      "greedy": "Photosynthesis is the process by which plants and animals can grow.\nThe process of photosynthesis is the process by which plants and animals can grow.\nThe process of photosynthesis is the process by which plants and animals can grow.\nThe process of photosynthesis is the process by which plants and animals can grow.\nThe process",
+      "sampled": "Photosynthesis is the process by which your body processes oxygen and oxygen to regulate cells, tissues, and organs.\n- Learn more about how this process works.\n- Learn about how you can help your body.\n- Learn about the different stages of aging from ageing\n- Learn about oxygen depletion."
     },
     {
       "prompt": "In 1969, the first humans",
-      "greedy": "In 1969, the first humans to be born in the United States, was born in the United States in the United States in the United States in the United States in the United States in the United States in the United States in the United States in the United States in the United States",
-      "sampled": "In 1969, the first humans on the Moon were killed in the 1960s. From 1977 to 1974, the first human deaths in Australia was attributed to an endangered species in the United States.\nIn 1984, the Australia Conservation Commission decided to be the first ever to be the first"
+      "greedy": "In 1969, the first humans to be identified as the first humans to be identified as the first humans to be identified as the first humans to be identified as the first humans to be identified as the first humans to be identified as the first humans to be identified as the first humans to be identified as the first humans to be identified as",
+      "sampled": "In 1969, the first humans to be found in the land was a group of geologists, geologists and geologists. The first humans to be found in the land were the geologists, geologists and geologists.\nThe geologists, geologists and geologists started to develop a concept of a soil structure called a"
     },
     {
       "prompt": "To make a good cup of tea, you should",
-      "greedy": "To make a good cup of tea, you should be able to make a good cup of tea.\n- You should be able to make a good cup of tea.\n- You should be able to make a good cup of tea.\n- You should be able to make a good cup of",
-      "sampled": "To make a good cup of tea, you should avoid losing weight, while taking it with a glass of coffee, or not to eat any other vegetables. When you eat, you should avoid consuming vegetables or other fruits and vegetables.\n- Eat vegetables that contain high amounts of vitamin C (salt"
+      "greedy": "To make a good cup of tea, you should be able to enjoy the benefits of tea.\n- Drink tea with a glass of water.\n- Drink tea with a glass of water.\n- Drink tea with a glass of water.\n- Drink tea with a glass of water.\n- Drink tea with a glass of water.\n",
+      "sampled": "To make a good cup of tea, you should see how much you can use.\nThe way to make a cup of tea on a daily basis is to wash your hands frequently. However, don't drink too much. You can keep it down by being dry, and you should water it regularly.\nWhen you are working, you will need"
     },
     {
       "prompt": "The main difference between a virus and a bacterium is",
-      "greedy": "The main difference between a virus and a bacterium is that it is not a disease.\nThe virus is a virus that is transmitted by the body. It is transmitted by the body. It is transmitted by the body. It is transmitted by the body.\nThe virus is transmitted by the body.",
-      "sampled": "The main difference between a virus and a bacterium is that it is very difficult to eradicate, say, something like a disease, or being infected, is a very common problem.\nIt is common, among the people who are the most prevalent in the world. The common viral diseases are:\n-"
+      "greedy": "The main difference between a virus and a bacterium is that it is not a bacterium.\nThe bacterium is a bacterium that is not a bacterium. It is not a bacterium. It is not a bacterium. It is not a bacterium. It is not a bacterium. It is not a bacterium. It is",
+      "sampled": "The main difference between a virus and a bacterium is the presence of micro-organisms in the body. To protect the living organism from bacteria, the immune glands of the body have to be carefully treated with antihistamine.\nThe micro-organisms can be found in the tissues of the small intestine, stomach, intestines, and other organs.\n"
     }
   ]
 }

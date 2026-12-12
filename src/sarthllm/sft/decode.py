@@ -2,6 +2,7 @@
 import torch
 
 from sarthllm.data.tokenizer import EOT_ID, decode, encode
+from sarthllm.model.generate import generate
 from sarthllm.sft.format import build_prompt
 
 
@@ -31,6 +32,21 @@ def greedy_clean(model, instruction, text, device, max_length):
         ids = torch.cat([ids, next_id.view(1, 1)], dim=1)
     model.train(was_training)
     return decode(ids[0, len(prompt_ids) :].tolist()).strip(), saw_eos
+
+
+@torch.no_grad()
+def greedy_clean_cached(model, instruction, text, device, max_length):
+    """Same result as `greedy_clean`, but reuses attention keys/values: one forward over the prompt, then
+    one cheap step per new token. Much faster on CPU for long outputs."""
+    prompt_ids = encode(build_prompt(instruction, text))
+    ids = torch.tensor([prompt_ids], device=device)
+    budget = decode_budget(len(prompt_ids), max_length)
+    output = generate(model, ids, budget, temperature=0.0, eos_id=EOT_ID)
+    new_ids = output[0, len(prompt_ids) :].tolist()
+    saw_eos = EOT_ID in new_ids
+    if saw_eos:
+        new_ids = new_ids[: new_ids.index(EOT_ID)]
+    return decode(new_ids).strip(), saw_eos
 
 
 @torch.no_grad()

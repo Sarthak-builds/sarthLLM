@@ -1,0 +1,76 @@
+{
+  "model": {
+    "n": 200,
+    "exact_match": 0.055,
+    "cer": 0.3846350635571864,
+    "number_preservation": 0.775,
+    "failure_rate": 0.385,
+    "over_edit_rate": 0.725
+  },
+  "baseline_copy": {
+    "n": 200,
+    "exact_match": 0.2,
+    "cer": 0.03349637363881847,
+    "number_preservation": 1.0,
+    "failure_rate": 0.005,
+    "over_edit_rate": 0.0
+  },
+  "baseline_rule": {
+    "n": 200,
+    "exact_match": 0.2,
+    "cer": 0.03012028143205527,
+    "number_preservation": 1.0,
+    "failure_rate": 0.005,
+    "over_edit_rate": 0.0
+  },
+  "by_task": {
+    "punctuation": {
+      "n": 40,
+      "exact_match": 0.0,
+      "cer": 0.23141522511516865,
+      "number_preservation": 0.8,
+      "failure_rate": 0.225
+    },
+    "typos": {
+      "n": 40,
+      "exact_match": 0.0,
+      "cer": 0.4752929069571149,
+      "number_preservation": 0.675,
+      "failure_rate": 0.525
+    },
+    "spacing": {
+      "n": 40,
+      "exact_match": 0.0,
+      "cer": 0.4264487279048077,
+      "number_preservation": 0.775,
+      "failure_rate": 0.475
+    },
+    "combined": {
+      "n": 40,
+      "exact_match": 0.0,
+      "cer": 0.6413395465777685,
+      "number_preservation": 0.825,
+      "failure_rate": 0.5
+    },
+    "identity": {
+      "n": 40,
+      "exact_match": 0.275,
+      "cer": 0.14867891123107202,
+      "number_preservation": 0.8,
+      "failure_rate": 0.2,
+      "over_edit_rate": 0.725
+    }
+  },
+  "model_guarded": {
+    "n": 200,
+    "exact_match": 0.075,
+    "cer": 0.0894240060031174,
+    "number_preservation": 0.875,
+    "failure_rate": 0.35,
+    "over_edit_rate": 0.625
+  },
+  "guarded_share": 0.25,
+  "n": 200,
+  "weights": "artifacts/runs/sft2/best.pt",
+  "device": "cpu"
+}

@@ -8,8 +8,8 @@ import yaml
 
 from sarthllm.model.config import cfg
 from sarthllm.model.llm import SarthLLM
-from sarthllm.sft.decode import greedy_clean_batch
-from sarthllm.sft.metrics import evaluate_rows
+from sarthllm.sft.decode import greedy_clean_batch, greedy_clean_cached
+from sarthllm.sft.metrics import evaluate_rows, guard_edit
 
 
 def load_weights(path, device):
@@ -20,7 +20,7 @@ def load_weights(path, device):
     return model.to(device).eval()
 
 
-def main(config_path, data_path, limit, output, weights, batch_size=16):
+def main(config_path, data_path, limit, output, weights, batch_size=16, cached=False):
     if batch_size < 1:
         raise SystemExit("--batch-size must be at least 1")
     config = yaml.safe_load(Path(config_path).read_text())
@@ -39,17 +39,27 @@ def main(config_path, data_path, limit, output, weights, batch_size=16):
                 selected.append(row)
         rows = selected
 
-    outputs = greedy_clean_batch(
-        model,
-        [(row["instruction"], row["input"]) for row in rows],
-        device,
-        model.context_length,
-        batch_size=batch_size,
-    )
+    items = [(row["instruction"], row["input"]) for row in rows]
+    if cached:  # one example at a time with a KV cache: far faster on CPU than padded batches
+        outputs = [
+            greedy_clean_cached(model, instruction, text, device, model.context_length)
+            for instruction, text in items
+        ]
+    else:
+        outputs = greedy_clean_batch(
+            model, items, device, model.context_length, batch_size=batch_size
+        )
     predictions = [prediction for prediction, _ in outputs]
     flags = [saw_eos for _, saw_eos in outputs]
 
     results = evaluate_rows(rows, predictions, flags)
+    # what the playground returns: a draft that looks unreliable is replaced by the unchanged input
+    guarded = [
+        guard_edit(row["input"], prediction, flag)
+        for row, prediction, flag in zip(rows, predictions, flags, strict=True)
+    ]
+    results["model_guarded"] = evaluate_rows(rows, [text for text, _ in guarded], flags)["model"]
+    results["guarded_share"] = sum(was_guarded for _, was_guarded in guarded) / len(guarded)
     results["n"] = len(rows)
     results["weights"] = weights
     results["device"] = device
@@ -82,5 +92,12 @@ if __name__ == "__main__":
         help="SFT checkpoint (default: <train.out_dir>/best.pt from the config)",
     )
     parser.add_argument("--batch-size", type=int, default=16, help="examples decoded at once")
+    parser.add_argument(
+        "--cached",
+        action="store_true",
+        help="decode with a KV cache, one example at a time (fast on CPU)",
+    )
     args = parser.parse_args()
-    main(args.config, args.data, args.limit, args.output, args.weights, args.batch_size)
+    main(
+        args.config, args.data, args.limit, args.output, args.weights, args.batch_size, args.cached
+    )

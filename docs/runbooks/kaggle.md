@@ -1,7 +1,7 @@
 # Runbook: training on Kaggle
 
 GPU work (pretraining, SFT, evaluation) runs on Kaggle's free GPU. `scripts/kaggle_run.py` pushes
-three kernels (`sarthllm-pretrain`, `sarthllm-sft`, `sarthllm-eval`) built from the template
+four kernels (`sarthllm-pretrain`, `sarthllm-pretrain2`, `sarthllm-sft`, `sarthllm-eval`) built from the template
 `kaggle/kernel.py`. Each kernel clones `https://github.com/Sarthak-builds/sarthLLM`, installs it,
 pulls data/checkpoints from the Hugging Face Hub, trains, and pushes results back.
 
@@ -40,10 +40,11 @@ python scripts/kaggle_run.py pull sft             # download outputs into artifa
 | Stage | Files |
 |-------|-------|
 | pretrain | `artifacts/runs/pretrain/metrics.jsonl`, `best.pt` |
+| pretrain2 | `artifacts/runs/pretrain2/metrics.jsonl`, `best.pt` (continued pretraining, see [continued-pretraining.md](continued-pretraining.md)) |
 | sft | `artifacts/runs/sft/metrics.jsonl`, `best.pt`, `artifacts/sft/*.jsonl` |
 | eval | `artifacts/eval/*.json` |
 
-Order: `pretrain` -> `sft` -> `eval`. The eval kernel attaches the SFT kernel's output
+Order: `pretrain` -> `pretrain2` -> `sft` -> `eval`. The eval kernel attaches the SFT kernel's output
 (`kernel_sources`) so it can score the SFT weights; run it after the SFT kernel completes.
 
 ## Limits
@@ -88,12 +89,18 @@ the JSON the frontend consumes.
   per notebook in the web editor (Add-ons -> Secrets, toggle on); a `kaggle kernels push` never
   attaches them. Attach it, then use Save Version and Save & Run All in the editor. Pushing again
   resets the attachment.
+- `401 Unauthorized ... Invalid username or password` from the Hub: the secret is attached but holds the
+  wrong value (an old or revoked token, or a stray space). Re-add `HF_TOKEN` under Add-ons -> Secrets.
+  The token needs write access: the run creates its own private repos.
 - A kernel that stops on a missing token can still show as "complete" on its page. Check the log,
   or `kaggle kernels status`, which reports `ERROR`.
 - `kaggle kernels output` needs the log to be fetched first; large `best.pt` downloads can take a
   few minutes, so run it in the background.
 
-## Lessons from the first SFT run
+## Lessons from the SFT runs
+
+- Second SFT run (from the continued base): best validation loss 0.713 at step 1,050, then it overfit
+  (0.80 by step 12,500). Stop near 1,500 steps; the rest of the 12 GPU-hours bought nothing.
 
 - Validation loss stopped improving after about 750 steps. `sizes.train: 100000` was far more than
   needed; 20,000 gives the same loss and finishes much faster.

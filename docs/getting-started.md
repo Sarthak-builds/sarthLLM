@@ -10,7 +10,7 @@ Git Bash or PowerShell (the commands are the same).
 | Dashboard (static, always on) | <https://sarthllm.vercel.app> |
 | Project page on Hugging Face | <https://huggingface.co/spaces/Sarthakhq/sarthllm> |
 | Source code | <https://github.com/Sarthak-builds/sarthLLM> |
-| Pretraining runs (private) | <https://huggingface.co/Sarthakhq/sarthllm-runs> |
+| Pretraining runs (private) | <https://huggingface.co/Sarthakhq/sarthllm-runs> (run 1), <https://huggingface.co/Sarthakhq/sarthllm-pretrain2-runs> (run 2, the current base) |
 | SFT runs (private) | <https://huggingface.co/Sarthakhq/sarthllm-sft-runs> |
 | Dataset (private) | <https://huggingface.co/datasets/Sarthakhq/sarthllm-fineweb-edu-1b> |
 
@@ -52,7 +52,7 @@ docker compose up --build            # http://localhost:8000
 
 Open <http://localhost:8000> for the dashboard and <http://localhost:8000/playground> for the
 playground. The image contains the site and the server but **no weights**. To generate text, put a
-base-model checkpoint at `artifacts/runs/pretrain/best.pt` (see "Weights" below); compose mounts
+base-model checkpoint at `artifacts/runs/pretrain2/best.pt` (see "Weights" below); compose mounts
 `./artifacts` read-only. Details: [Docker runbook](runbooks/docker.md).
 
 ```bash
@@ -119,14 +119,14 @@ have three options:
 
 1. **Train your own** (recommended; it is the point of the project). The free Kaggle T4 needs about
    14 hours across two sessions for the base model: follow the [Kaggle runbook](runbooks/kaggle.md).
-   `scripts/kaggle_run.py pull pretrain` then puts `best.pt` in `artifacts/runs/pretrain/`.
+   `scripts/kaggle_run.py pull pretrain` then puts `best.pt` in `artifacts/runs/pretrain/` (run 1; `pull pretrain2` fills `pretrain2/`, the current base).
 2. **Use your own Hub repo.** Set `hf_runs_repo` in `configs/train.yaml` to a repo you control, set
    `HF_TOKEN`, and the server downloads `best.pt` from it on the first request.
 3. **Do a short local run** to produce a (weak) checkpoint on CPU or a small GPU:
    `python -m sarthllm.train.pretrain --config configs/train.yaml --set max_steps=20 micro_batch_size=2`
    (it needs the data shards from the Data commands in [commands.md](commands.md)).
 
-The Editor (SFT) needs `artifacts/runs/sft/best.pt`. It is an experimental, weak result
+The Editor (SFT) needs `artifacts/runs/sft2/best.pt`. It is an experimental, weak result (worse than copying the input; the server returns your input unchanged when a draft looks unreliable)
 ([details](instruction_tuning.md)).
 
 ## Verify your setup

@@ -70,6 +70,36 @@ def summarize_sft_run(runs, train_cfg):
     }
 
 
+def summarize_pretrain_run(metrics, cfg, start_tokens=0):
+    """Headline numbers of a pretraining run, derived from its metrics.jsonl."""
+    final = metrics[-1]
+    evals = [r for r in metrics if "test_loss" in r]
+    speeds = [r["tokens_per_sec"] for r in metrics[-50:]]
+    tokens_per_sec = round(sum(speeds) / len(speeds))
+    return {
+        "steps": final["step"],
+        "total_steps": final["step"],
+        "tokens_seen": final["tokens_seen"],
+        "tokens_total": start_tokens + final["tokens_seen"],
+        "train_loss": final["train_loss"],
+        "test_loss": final["test_loss"],
+        "perplexity": math.exp(final["test_loss"]),
+        "first_test_loss": evals[0]["test_loss"],
+        "tokens_per_sec": tokens_per_sec,
+        "hours": round(final["tokens_seen"] / tokens_per_sec / 3600, 1),
+        "sessions": 2,
+        "gpu": "NVIDIA Tesla T4 (16 GB)",
+        "precision": "fp16 autocast + GradScaler",
+        "optimizer": "AdamW, betas (0.9, 0.95), weight decay 0.1 on matrices",
+        "schedule": (
+            f"{cfg['warmup_steps']}-step warmup + cosine decay to 10% "
+            f"(peak {cfg['peak_lr']:g}, floor {cfg['min_lr']:g})"
+        ),
+        "tokens_per_step": cfg["tokens_per_step"],
+        "grad_accumulation": cfg["tokens_per_step"] // 1024 // cfg["micro_batch_size"],
+    }
+
+
 def main():
     train_cfg = read_yaml("configs/train.yaml")
     data_cfg = read_yaml("configs/data.yaml")
@@ -81,7 +111,15 @@ def main():
     sft_smoke = read_json("artifacts/eval/sft_smoke_results.json", {})
     sft_final = read_json("artifacts/eval/sft_eval_real.json", {})
     sft_meta = read_json("artifacts/sft/meta.json", {})
-    sft_runs = read_metrics("artifacts/runs/sft/metrics.jsonl")
+    cont_cfg = read_yaml("configs/train_continue.yaml")
+    cont_metrics = read_metrics("artifacts/runs/pretrain2/metrics.jsonl")
+    base_continued = read_json("artifacts/eval/base_results_pretrain2.json", {})
+    # the current Editor is the run fine-tuned from the continued base; the first run is kept for comparison
+    sft2_runs = read_metrics("artifacts/runs/sft2/metrics.jsonl")
+    sft_prev_runs = read_metrics("artifacts/runs/sft/metrics.jsonl")
+    sft_runs = sft2_runs or sft_prev_runs
+    sft_eval_new = read_json("artifacts/eval/sft_eval_run2_n200.json", {})
+    sft_eval_old = read_json("artifacts/eval/sft_eval_run1_n200.json", {})
 
     from sarthllm.model.config import cfg
 
@@ -103,7 +141,8 @@ def main():
         "summary": (
             "SarthLLM is a decoder-only transformer written from first principles in PyTorch: "
             "FineWeb-Edu data, tiktoken tokenizer, uint16 shards, a GPT-2 small architecture, "
-            "fp16 training on a single free Kaggle T4, resumable checkpoints, standard evaluation, "
+            "fp16 training on a single free Kaggle T4 in two runs (about 995M tokens), resumable checkpoints, "
+            "standard evaluation, "
             "and an instruction-tuning path for a text-cleanup editor."
         ),
         "links": {
@@ -130,9 +169,20 @@ def main():
                 "detail": "124,439,808 parameters, 12 layers, tied embeddings",
             },
             {
-                "stage": "Pretraining",
+                "stage": "Pretraining, run 1",
                 "state": "done",
                 "detail": "1,888 steps, 494.9M tokens, 2 Kaggle sessions",
+            },
+            {
+                "stage": "Continued pretraining",
+                "state": "done" if cont_metrics else "next",
+                "detail": (
+                    f"Run 2: {cont_metrics[-1]['step']:,} more steps on the 500M unseen tokens (all 10 shards, "
+                    f"{(final.get('tokens_seen', 0) + cont_metrics[-1]['tokens_seen']) / 1e6:.0f}M trained on in total), "
+                    f"test loss {metrics[-1]['test_loss']:.2f} to {cont_metrics[-1]['test_loss']:.2f}"
+                    if cont_metrics
+                    else "Train on the other 500M tokens already built"
+                ),
             },
             {
                 "stage": "Evaluation",
@@ -183,6 +233,12 @@ def main():
         ],
     }
 
+    # run 1 read the first max_tokens of the stream; run 2 continued on the rest, up to its own budget
+    total_budget = cont_cfg["max_tokens"] if cont_metrics else max_tokens
+    tokens_trained = final.get("tokens_seen", 0) + (
+        cont_metrics[-1]["tokens_seen"] if cont_metrics else 0
+    )
+    windows_total = (total_budget - cfg["context_length"] - 1) // cfg["context_length"] + 1
     data = {
         "config": data_cfg,
         "source": "HuggingFaceFW/fineweb-edu, sample-10BT",
@@ -190,7 +246,10 @@ def main():
         "docs_consumed": meta.get("docs_consumed"),
         "total_tokens_built": meta.get("total_tokens"),
         "shards": meta.get("shards", []),
-        "tokens_used": max_tokens,
+        "tokens_used": total_budget,
+        "tokens_used_run1": max_tokens,
+        "tokens_trained": tokens_trained,
+        "windows_run2": windows_total - windows if cont_metrics else 0,
         "windows": windows,
         "train_windows": windows - test_windows,
         "test_windows": test_windows,
@@ -202,7 +261,8 @@ def main():
             "Tokenize with tiktoken GPT-2, append <|endoftext|> after every document",
             "Store uint16 token ids in 10 x ~100M-token shards plus meta.json",
             "Memory-map the stream and cut non-overlapping 1,024-token windows",
-            "Split windows 99/1 with seed 2104: 483,399 train / 4,882 test",
+            "Split the first run's windows 99/1 with seed 2104: 483,399 train / 4,882 test",
+            "Run 2 trains on the 488,281 windows after those tokens; the 4,882 test windows stay the same",
         ],
     }
 
@@ -232,10 +292,25 @@ def main():
         },
     }
 
+    if cont_metrics:
+        training["continued"] = {
+            "config": cont_cfg,
+            "metrics": cont_metrics,
+            "eval_points": [r for r in cont_metrics if "test_loss" in r],
+            "final": cont_metrics[-1],
+            "summary": {
+                **summarize_pretrain_run(cont_metrics, cont_cfg, final.get("tokens_seen", 0)),
+                "start_test_loss": final.get("test_loss"),
+            },
+        }
+
     evaluation = {
         "base": base_results,
+        "base_continued": base_continued,
         "sft_smoke": sft_smoke,
-        "sft_final": sft_final,
+        # the current Editor (fine-tuned from the continued base) when it has been scored, else the first run
+        "sft_final": sft_eval_new or sft_final,
+        "sft_previous": (sft_eval_old or sft_final) if sft_eval_new else {},
         "standard": [
             "Held-out next-token cross-entropy on windows the model never trained on",
             "Perplexity = exp(loss), the effective number of equally likely next tokens",
@@ -250,20 +325,35 @@ def main():
     }
 
     sft_run = summarize_sft_run(sft_runs, sft_cfg.get("train", {}))
+    scored = sft_eval_new or sft_final
+    editor_cer = scored.get("model", {}).get("cer")
+    copy_cer = scored.get("baseline_copy", {}).get("cer")
+    if editor_cer is None or copy_cer is None:
+        verdict = "not scored yet"
+    elif editor_cer < copy_cer:
+        verdict = "it beats copying the input"
+    else:
+        verdict = "it does not yet beat copying the input"
     if sft_run["is_full"]:
         for item in project["status"]:
             if item["stage"] == "Scaled SFT run":
                 item["state"] = "done"
                 item["detail"] = (
                     f"{sft_run['steps']:,} steps, val loss {sft_run['first_val_loss']:.2f} to "
-                    f"{sft_run['best_val_loss']:.2f}; Editor quality is poor (see Evaluation)"
+                    f"{sft_run['best_val_loss']:.2f}; {verdict} (see Evaluation)"
                 )
             elif item["stage"] == "Release":
                 item["state"] = "done"
                 item["detail"] = (
                     "Dashboard on Vercel, project page on Hugging Face, Docker image, CI"
                 )
+    previous = (
+        {"run": summarize_sft_run(sft_prev_runs, sft_cfg.get("train", {})), "runs": sft_prev_runs}
+        if sft2_runs and sft_prev_runs
+        else None
+    )
     sft = {
+        "previous": previous,
         "run": sft_run,
         "config": sft_cfg,
         "meta": sft_meta,

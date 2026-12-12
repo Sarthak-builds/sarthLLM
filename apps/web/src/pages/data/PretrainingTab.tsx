@@ -23,7 +23,8 @@ function shardTitle(s: ReturnType<typeof shardUsage>[number]) {
 
 function ShardStrip() {
   const { data } = useProject()
-  const usage = shardUsage(data.shards, data.tokens_used)
+  const twoRuns = data.tokens_used_run1 !== undefined && data.tokens_used_run1 < data.tokens_used
+  const usage = shardUsage(data.shards, data.tokens_used, data.tokens_used_run1 ?? data.tokens_used)
   const total = data.shards.reduce((a, s) => a + s.tokens, 0)
   const touched = usage.filter((s) => s.state !== 'unused').length
   return (
@@ -32,8 +33,10 @@ function ShardStrip() {
         <CardTitle>Shards</CardTitle>
         <CardDescription>
           {fmt(data.total_tokens_built)} tokens stored as {data.shards.length} files. Training reads the stream in
-          order and stops at the {fmt(data.tokens_used)} token budget, so it touches {touched} of {data.shards.length}{' '}
-          shards.
+          order, so it touches {touched} of {data.shards.length} shards
+          {twoRuns
+            ? `: run 1 read the first ${fmt(data.tokens_used_run1 ?? 0)} tokens and run 2 continued on the rest, up to the ${fmt(data.tokens_used)} token budget${data.tokens_trained ? ` (${fmt(data.tokens_trained)} tokens trained on in total)` : ''}.`
+            : ` and stops at the ${fmt(data.tokens_used)} token budget.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -41,7 +44,8 @@ function ShardStrip() {
           {usage.map((s) => (
             <li key={s.file} style={{ flexGrow: total ? s.tokens / total : 1, flexBasis: 0 }} className="min-w-0" title={shardTitle(s)}>
               <div className="relative h-12 overflow-hidden rounded-md border bg-muted">
-                <div className="absolute inset-y-0 left-0 bg-primary" style={{ width: `${s.tokens ? (s.used / s.tokens) * 100 : 0}%` }} />
+                <div className="absolute inset-y-0 left-0 bg-primary/45" style={{ width: `${s.tokens ? (s.used / s.tokens) * 100 : 0}%` }} />
+                <div className="absolute inset-y-0 left-0 bg-primary" style={{ width: `${s.tokens ? (s.usedFirst / s.tokens) * 100 : 0}%` }} />
               </div>
               <div className="mt-1 text-center text-[10px] leading-tight text-muted-foreground">
                 <span className="sm:hidden">{s.file.match(/\d+/)?.[0]}</span>
@@ -53,8 +57,14 @@ function ShardStrip() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <span className="size-3 rounded-sm bg-primary" />
-            used by the budget
+            {twoRuns ? 'read by run 1' : 'used by the budget'}
           </span>
+          {twoRuns && (
+            <span className="flex items-center gap-1.5">
+              <span className="size-3 rounded-sm bg-primary/45" />
+              read by run 2
+            </span>
+          )}
           <span className="flex items-center gap-1.5">
             <span className="size-3 rounded-sm border bg-muted" />
             unused
@@ -95,8 +105,8 @@ function SplitBar() {
       <CardHeader>
         <CardTitle>Train / test split</CardTitle>
         <CardDescription>
-          The {fmt(data.windows)} windows are shuffled with a fixed seed and split about 99 / 1. Test windows are never
-          trained on.
+          The first run&apos;s {fmt(data.windows)} windows are shuffled with a fixed seed and split about 99 / 1. Test windows are
+          never trained on{data.windows_run2 ? `; run 2 trains on the ${fmt(data.windows_run2)} windows after them and is scored on the same test windows` : ''}.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -185,8 +195,16 @@ export function PretrainingTab() {
       <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Documents" value={fmt(data.docs_consumed)} hint="after dropping short ones" />
         <Stat label="Tokens built" value={fmt(data.total_tokens_built)} />
-        <Stat label="Tokens used" value={fmt(data.tokens_used)} hint="training budget" />
-        <Stat label="Windows" value={fmt(data.windows)} hint="1,024 tokens each" />
+        <Stat
+          label="Tokens used"
+          value={fmt(data.tokens_used)}
+          hint={data.tokens_trained ? `budget over two runs; ${fmt(data.tokens_trained)} trained on` : 'training budget'}
+        />
+        <Stat
+          label="Windows"
+          value={fmt(data.windows)}
+          hint={data.windows_run2 ? `1,024 tokens each; run 1. Run 2 adds ${fmt(data.windows_run2)}` : '1,024 tokens each'}
+        />
         <Stat label="Token dtype" value={data.dtype} hint="2 bytes per token" />
         <Stat label="Tokenizer" value={data.tokenizer} />
         <Stat label="License" value={data.license} />

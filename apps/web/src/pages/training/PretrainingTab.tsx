@@ -24,8 +24,10 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   )
 }
 
-export function PretrainingTab() {
-  const { training } = useProject()
+export function PretrainingTab({ run = 'base' }: { run?: 'base' | 'continued' }) {
+  const { training: first } = useProject()
+  const continued = run === 'continued' && first.continued !== undefined
+  const training = continued && first.continued ? first.continued : first
   const { metrics, eval_points: evalPoints, summary, config } = training
   const [logScale, setLogScale] = useState(false)
   const [showConfig, setShowConfig] = useState(false)
@@ -56,6 +58,8 @@ export function PretrainingTab() {
   const floor = Number(config.min_lr)
   const testLoss = Number(summary.test_loss)
   const lossDomain: [number, number] = logScale ? [3.5, 10] : paddedDomain([loss.min, loss.max], 0.04)
+  const tokensTotal = Number(summary.tokens_total)
+  const startLoss = Number(summary.start_test_loss)
 
   return (
     <div className="space-y-6">
@@ -63,9 +67,17 @@ export function PretrainingTab() {
         <h2 id="train-summary" className="text-lg font-semibold">Run summary</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="Steps" value={Number(summary.steps).toLocaleString()} hint={`${Number(summary.sessions)} Kaggle sessions`} />
-          <Stat label="Tokens seen" value={formatTokens(Number(summary.tokens_seen))} hint={`${Number(summary.tokens_per_step).toLocaleString()} per step`} />
+          <Stat
+            label="Tokens seen"
+            value={formatTokens(Number(summary.tokens_seen))}
+            hint={continued ? `${formatTokens(tokensTotal)} with run 1` : `${Number(summary.tokens_per_step).toLocaleString()} per step`}
+          />
           <Stat label="Final train loss" value={Number(summary.train_loss).toFixed(3)} />
-          <Stat label="Final test loss" value={testLoss.toFixed(3)} hint="held-out windows" />
+          <Stat
+            label="Final test loss"
+            value={testLoss.toFixed(3)}
+            hint={continued ? `${startLoss.toFixed(3)} after run 1, same held-out text` : 'held-out windows'}
+          />
           <Stat label="Perplexity" value={Math.exp(testLoss).toFixed(1)} hint="exp(test loss)" />
           <Stat label="Wall time" value={`${summary.hours} h`} />
           <Stat label="GPU" value="Tesla T4" hint={String(summary.precision)} />
@@ -90,9 +102,11 @@ export function PretrainingTab() {
           yFormat={(v) => v.toFixed(1)}
           summary={`Train loss falls from ${loss.first.toFixed(2)} at step 10 to ${loss.last.toFixed(2)} at step ${summary.steps}. Final test loss ${testLoss.toFixed(2)}.`}
           actions={
-            <Button size="sm" variant="outline" aria-pressed={logScale} onClick={() => setLogScale((v) => !v)}>
-              {logScale ? 'Log scale' : 'Linear scale'}
-            </Button>
+            continued ? undefined : (
+              <Button size="sm" variant="outline" aria-pressed={logScale} onClick={() => setLogScale((v) => !v)}>
+                {logScale ? 'Log scale' : 'Linear scale'}
+              </Button>
+            )
           }
         />
         <div className="grid gap-4 lg:grid-cols-2">
@@ -154,6 +168,22 @@ export function PretrainingTab() {
           <CardDescription>An honest read, not a victory lap.</CardDescription>
         </CardHeader>
         <CardContent className="max-w-3xl space-y-2 text-sm">
+          {continued ? (
+            <>
+              <p>
+                Run 2 started from the run-1 weights and trained on {formatTokens(Number(summary.tokens_seen))} tokens the first run never
+                saw, with the learning rate re-warmed to a lower peak ({formatLr(peak)}). Test loss, measured on the same held-out text as
+                run 1, fell from {startLoss.toFixed(2)} to {testLoss.toFixed(2)} (perplexity {Math.exp(startLoss).toFixed(0)} to{' '}
+                {Math.exp(testLoss).toFixed(0)}). Total training is now {formatTokens(tokensTotal)} tokens, about 8 per parameter.
+              </p>
+              <p>
+                Test loss was still falling at the end, so more tokens would help further. The standard HellaSwag score barely moved (see
+                Evaluation): the loss gain is real, but this model size and budget is still small for that benchmark. The first of its
+                two sessions stopped at the time limit and the second resumed from the Hub checkpoint.
+              </p>
+            </>
+          ) : (
+            <>
           <p>
             Train loss fell from {loss.first.toFixed(2)} to {loss.last.toFixed(2)} (test {testLoss.toFixed(2)}, perplexity ≈{' '}
             {Math.exp(testLoss).toFixed(0)}) in a single pass over about {formatTokens(Number(summary.tokens_seen))} tokens.
@@ -164,6 +194,8 @@ export function PretrainingTab() {
             parameter it saw far fewer tokens than the ~20 per parameter that scaling studies suggest is compute-optimal
             (about 2.5B tokens for 124M parameters). That is context from the project docs, not something measured here.
           </p>
+            </>
+          )}
         </CardContent>
       </Card>
 
@@ -202,7 +234,7 @@ export function PretrainingTab() {
       <Card>
         <CardHeader>
           <CardTitle>Training configuration</CardTitle>
-          <CardDescription>All {Object.keys(config).length} settings from train.yaml.</CardDescription>
+          <CardDescription>All {Object.keys(config).length} settings from {continued ? 'train_continue.yaml' : 'train.yaml'}.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <Button variant="outline" size="sm" aria-expanded={showConfig} aria-controls="config-table" onClick={() => setShowConfig((v) => !v)}>

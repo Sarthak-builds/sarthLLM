@@ -28,8 +28,9 @@ MAX_PROMPT_CHARS = 800
 MODES = ("pretrain", "sft")
 TASKS = ("punctuation", "typos", "spacing", "combined", "identity")
 DEFAULT_WEIGHTS = {
-    "pretrain": "artifacts/runs/pretrain/best.pt",
-    "sft": "artifacts/runs/sft/best.pt",
+    # the current models: run 2 of pretraining, and the Editor fine-tuned from it
+    "pretrain": "artifacts/runs/pretrain2/best.pt",
+    "sft": "artifacts/runs/sft2/best.pt",
 }
 
 # Server-wide settings and the per-weights model cache.
@@ -68,7 +69,14 @@ def load_model(mode):
         elif mode == "pretrain":
             from sarthllm.model.load import load_model as load_from_hub
 
-            repo = yaml.safe_load((ROOT / "configs/train.yaml").read_text())["hf_runs_repo"]
+            repo = yaml.safe_load((ROOT / "configs/train_continue.yaml").read_text())[
+                "hf_runs_repo"
+            ]
+            model, step, source = load_from_hub(repo, device), None, "hub"
+        elif mode == "sft" and os.environ.get("HF_TOKEN"):
+            from sarthllm.model.load import load_model as load_from_hub
+
+            repo = yaml.safe_load((ROOT / "configs/sft.yaml").read_text())["train"]["hf_runs_repo"]
             model, step, source = load_from_hub(repo, device), None, "hub"
         else:
             raise ApiError(503, f"No weights available for mode '{mode}'. Train the model first.")

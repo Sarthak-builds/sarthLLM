@@ -24,6 +24,8 @@ describe('DataPage', () => {
     render(<DataPage />)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByText('972,003')).toBeInTheDocument()
+    expect(screen.getByText(/read by run 2/)).toBeInTheDocument()
+    expect(screen.getByText(/trained on in total/)).toBeInTheDocument()
     expect(screen.getByText('shard_000.bin', { selector: 'td' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: 'SFT data' }))
     expect(await screen.findByText('Prompt template')).toBeInTheDocument()

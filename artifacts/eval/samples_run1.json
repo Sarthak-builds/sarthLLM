@@ -1,0 +1,33 @@
+{
+  "weights": "artifacts\\runs\\pretrain\\best.pt",
+  "temperature": 0.8,
+  "top_k": 50,
+  "seed": 2104,
+  "samples": [
+    {
+      "prompt": "The capital of France is",
+      "greedy": "The capital of France is the capital of France.\nThe capital of France is the capital of France.\nThe capital of France is the capital of France.\nThe capital of France is the capital of France.\nThe capital of France is the capital of France.\n",
+      "sampled": "The capital of France is the seat of the United States Senate.\nThe constitution is the supreme court of the world. It is the supreme court of the world. It is the central government of France, with the Republic of France, the Republic of France, and with the"
+    },
+    {
+      "prompt": "Photosynthesis is the process by which",
+      "greedy": "Photosynthesis is the process by which the body is able to produce a chemical reaction.\nThe process is called the \u201cflux\u201d. The process is called the \u201cflux\u201d. The process is called the \u201cflux\u201d. The process is",
+      "sampled": "Photosynthesis is the process by which the chemical molecules move when there's no oxygen in your body. When you're an organic, chemical, air, and water molecules, all of your body is created by the food you eat. And you do have to be the first to do it"
+    },
+    {
+      "prompt": "In 1969, the first humans",
+      "greedy": "In 1969, the first humans to be born in the United States, was born in the United States in the United States in the United States in the United States in the United States in the United States in the United States in the United States in the United States in the United States",
+      "sampled": "In 1969, the first humans on the Moon were killed in the 1960s. From 1977 to 1974, the first human deaths in Australia was attributed to an endangered species in the United States.\nIn 1984, the Australia Conservation Commission decided to be the first ever to be the first"
+    },
+    {
+      "prompt": "To make a good cup of tea, you should",
+      "greedy": "To make a good cup of tea, you should be able to make a good cup of tea.\n- You should be able to make a good cup of tea.\n- You should be able to make a good cup of tea.\n- You should be able to make a good cup of",
+      "sampled": "To make a good cup of tea, you should avoid losing weight, while taking it with a glass of coffee, or not to eat any other vegetables. When you eat, you should avoid consuming vegetables or other fruits and vegetables.\n- Eat vegetables that contain high amounts of vitamin C (salt"
+    },
+    {
+      "prompt": "The main difference between a virus and a bacterium is",
+      "greedy": "The main difference between a virus and a bacterium is that it is not a disease.\nThe virus is a virus that is transmitted by the body. It is transmitted by the body. It is transmitted by the body. It is transmitted by the body.\nThe virus is transmitted by the body.",
+      "sampled": "The main difference between a virus and a bacterium is that it is very difficult to eradicate, say, something like a disease, or being infected, is a very common problem.\nIt is common, among the people who are the most prevalent in the world. The common viral diseases are:\n-"
+    }
+  ]
+}

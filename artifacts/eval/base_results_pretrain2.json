@@ -1,0 +1,23 @@
+{
+  "test_loss": 3.628184814453125,
+  "perplexity": 37.64442294990365,
+  "test_windows": 200,
+  "test_subset": "first_200_windows",
+  "test_subsets": [
+    {
+      "subset": "first_200_windows",
+      "test_loss": 3.628184814453125,
+      "perplexity": 37.64442294990365,
+      "test_windows": 200
+    }
+  ],
+  "hellaswag_acc": 0.32,
+  "hellaswag_acc_norm": 0.306,
+  "hellaswag_acc_norm_token": 0.306,
+  "hellaswag_acc_norm_bytes": 0.344,
+  "hellaswag_stderr": 0.020608930103234373,
+  "hellaswag_stderr_bytes": 0.02124448163641561,
+  "hellaswag_examples": 500,
+  "device": "cpu",
+  "weights": "artifacts/runs/pretrain2/best.pt"
+}
