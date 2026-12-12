@@ -55,8 +55,9 @@ All commands run from the repository root. `uv run` uses the project environment
 |---|---|
 | `python -m sarthllm.train.pretrain --config configs/train.yaml` | pretrain (resumes automatically) |
 | `python -m sarthllm.train.pretrain --config configs/train.yaml --set max_steps=20 micro_batch_size=2` | override config values, e.g. a smoke run |
-| `uv run python scripts/evaluate.py --weights artifacts/runs/pretrain/best.pt --test-windows 200 --hellaswag-limit 500` | held-out loss and HellaSwag |
-| `uv run python scripts/sample.py --weights artifacts/runs/pretrain/best.pt --output artifacts/eval/samples.json` | sample generations |
+| `python -m sarthllm.train.pretrain --config configs/train_continue.yaml` | continued pretraining: warm start from run 1 on the unseen shards |
+| `uv run python scripts/evaluate.py --weights artifacts/runs/pretrain2/best.pt --test-windows 200 --hellaswag-limit 500` | held-out loss and HellaSwag |
+| `uv run python scripts/sample.py --weights artifacts/runs/pretrain2/best.pt --output artifacts/eval/samples.json` | sample generations |
 | `uv run python scripts/check_run.py` | training progress from the maintainer's Hub runs repo (edit `REPO` for yours) |
 
 ## Instruction tuning (the Editor)
@@ -72,7 +73,7 @@ All commands run from the repository root. `uv run` uses the project environment
 | Command | What it does |
 |---|---|
 | `uv run python scripts/kaggle_run.py --dry-run push sft` | show what would run |
-| `uv run python scripts/kaggle_run.py push pretrain` | render and push a kernel (`pretrain`, `sft` or `eval`) |
+| `uv run python scripts/kaggle_run.py push pretrain` | render and push a kernel (`pretrain`, `pretrain2`, `sft` or `eval`) |
 | `uv run python scripts/kaggle_run.py status` | status of the kernels |
 | `uv run python scripts/kaggle_run.py pull sft` | download outputs into `artifacts/` |
 

@@ -8,8 +8,14 @@ describe('EvaluationPage', () => {
   it('shows one h1 and base metrics', () => {
     render(<EvaluationPage />)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getAllByText('3.628').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('37.6').length).toBeGreaterThan(0)
+  })
+
+  it('compares run 1 with run 2 on the same held-out text', () => {
+    render(<EvaluationPage />)
+    expect(screen.getByText('Run 1 against run 2')).toBeInTheDocument()
     expect(screen.getByText('3.891')).toBeInTheDocument()
-    expect(screen.getByText('48.9')).toBeInTheDocument()
   })
 
   it('switches to SFT tab and shows the evaluation banner', async () => {

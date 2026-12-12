@@ -29,17 +29,22 @@ type Scores = { cer?: number; failure_rate?: number; n?: number }
 export default function HomePage() {
   const { project, model, training, evaluation } = useProject()
   const links = useExternalLinks()
-  const base = (evaluation.base ?? {}) as Partial<Record<'perplexity' | 'hellaswag_acc' | 'hellaswag_stderr' | 'hellaswag_examples', number>>
-  const final = (training.final ?? {}) as { test_loss?: number }
+  const continued = training.continued
+  const latestEval = continued && Object.keys(evaluation.base_continued ?? {}).length > 0 ? evaluation.base_continued : evaluation.base
+  const base = (latestEval ?? {}) as Partial<Record<'perplexity' | 'hellaswag_acc' | 'hellaswag_stderr' | 'hellaswag_examples', number>>
+  const final = (continued?.final ?? training.final ?? {}) as { test_loss?: number }
+  const totalSteps = Number(training.summary?.steps ?? 0) + Number(continued?.summary?.steps ?? 0)
   const sft = (evaluation.sft_final ?? {}) as { model?: Scores; baseline_copy?: Scores; n?: number }
   const editorCer = sft.model?.cer
   const copyCer = sft.baseline_copy?.cer
   const hasEditor = typeof editorCer === 'number' && typeof copyCer === 'number'
   const maxCer = hasEditor ? Math.max(editorCer, copyCer, 0.01) : 1
+  const editorWorse = hasEditor && editorCer > copyCer
+  const guardedCer = (evaluation.sft_final as { model_guarded?: Scores } | undefined)?.model_guarded?.cer
 
   const readout = [
     { label: 'Parameters', value: fmt(model.parameter_total), note: '12 layers, 12 heads, 768 dims, tied embeddings' },
-    { label: 'Tokens trained', value: fmt(training.summary?.tokens_seen), note: `${fmt(training.summary?.steps)} steps on one free Kaggle T4` },
+    { label: 'Tokens trained', value: fmt(continued?.summary?.tokens_total ?? training.summary?.tokens_seen), note: `${fmt(totalSteps)} steps${continued ? ' in two runs' : ''} on a free Kaggle T4` },
     { label: 'Test loss', value: fix(final.test_loss, 3), note: 'Held-out cross-entropy; starts at 10.8 for random guessing' },
     { label: 'Perplexity', value: fix(base.perplexity, 1), note: 'Standalone, on a CPU-sized subset' },
     {
@@ -93,14 +98,25 @@ export default function HomePage() {
       </section>
 
       {hasEditor && (
-        <section aria-labelledby="editor-title" className="rounded-xl border border-warn/40 bg-card p-5 sm:p-6">
+        <section aria-labelledby="editor-title" className={cn('rounded-xl border bg-card p-5 sm:p-6', editorWorse && 'border-warn/40')}>
           <div className="flex items-start gap-3">
-            <TriangleAlertIcon className="mt-1 size-5 shrink-0 text-warn" aria-hidden="true" />
+            {editorWorse ? (
+              <TriangleAlertIcon className="mt-1 size-5 shrink-0 text-warn" aria-hidden="true" />
+            ) : (
+              <CheckIcon className="mt-1 size-5 shrink-0 text-good" aria-hidden="true" />
+            )}
             <div className="min-w-0 flex-1">
-              <h2 id="editor-title" className="text-xl font-semibold">The Editor does not work yet</h2>
+              <h2 id="editor-title" className="text-xl font-semibold">
+                {editorWorse ? 'The Editor does not work yet' : 'The Editor beats copying the input'}
+              </h2>
               <p className="mt-1 max-w-2xl text-muted-foreground">
-                The text-cleanup fine-tune finished training, but on {sft.n ?? 20} test examples its output is further from the
-                clean text than the unedited input is. Lower character error rate (CER) is better.
+                {editorWorse
+                  ? `The text-cleanup fine-tune finished training, but on ${sft.n ?? 20} test examples its output is further from the clean text than the unedited input is.`
+                  : `On ${sft.n ?? 20} test examples the fine-tuned Editor ends up closer to the clean text than the unedited input is, but it still makes mistakes and is not reliable.`}{' '}
+                Lower character error rate (CER) is better.
+                {guardedCer !== undefined && (
+                  <> The playground adds a safety check that returns your input unchanged when the draft looks unreliable; it lowers the Editor&apos;s CER to {fix(guardedCer, 2)}.</>
+                )}
               </p>
               <div className="mt-5 space-y-3" role="img" aria-label={`Character error rate: Editor ${fix(editorCer, 2)}, copy input ${fix(copyCer, 2)}`}>
                 {[

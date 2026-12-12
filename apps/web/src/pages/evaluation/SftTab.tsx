@@ -15,6 +15,10 @@ export function SftTab({ evaluation }: { evaluation: ProjectData['evaluation'] |
   const final = evaluation?.sft_final
   const hasFinal = !!final && Object.keys(final).length > 0
   const smoke = hasFinal ? final : evaluation?.sft_smoke
+  const guarded = asScores(final?.model_guarded)
+  const guardedShare = num(final?.guarded_share)
+  const prevEval = evaluation?.sft_previous
+  const prevModel = asScores(prevEval?.model)
   const model = asScores(smoke?.model)
   const copy = asScores(smoke?.baseline_copy)
   const rule = asScores(smoke?.baseline_rule)
@@ -99,11 +103,86 @@ export function SftTab({ evaluation }: { evaluation: ProjectData['evaluation'] |
           </Table>
         </CardContent>
       </Card>
+      {guarded && model && (
+        <Card>
+          <CardHeader>
+            <CardTitle>With the playground&apos;s safety check</CardTitle>
+            <CardDescription>
+              The playground returns your input unchanged when the Editor&apos;s draft never stops, loops, changes size wildly or
+              rewrites most characters. That happened for {guardedShare !== undefined ? `${Math.round(guardedShare * 100)}%` : 'some'} of
+              these examples.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Metric</TableHead>
+                  <TableHead className="text-right">Raw Editor</TableHead>
+                  <TableHead className="text-right">With safety check</TableHead>
+                  <TableHead className="text-right">Copy input</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {SFT_METRICS.filter((m) => ['cer', 'exact_match', 'number_preservation'].includes(m.key)).map((m) => (
+                  <TableRow key={m.key}>
+                    <TableCell>
+                      {m.label} <span className="text-xs text-muted-foreground">({m.better} is better)</span>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{fmt(num(model[m.key]))}</TableCell>
+                    <TableCell className="text-right tabular-nums">{fmt(num(guarded[m.key]))}</TableCell>
+                    <TableCell className="text-right tabular-nums">{fmt(num(copy?.[m.key]))}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <p className="text-sm text-muted-foreground">
+              The check removes the worst failures, but the Editor is still not as good as leaving the text alone.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+      {prevModel && model && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Fine-tuned from run 1 against run 2</CardTitle>
+            <CardDescription>
+              The same {n ?? 'test'} examples scored for both Editors. The new one starts from the better base.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Metric</TableHead>
+                  <TableHead className="text-right">Run-1 base</TableHead>
+                  <TableHead className="text-right">Run-2 base</TableHead>
+                  <TableHead className="text-right">Copy input</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {SFT_METRICS.map((m) => (
+                  <TableRow key={m.key}>
+                    <TableCell>
+                      {m.label} <span className="text-xs text-muted-foreground">({m.better} is better)</span>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{fmt(num(prevModel[m.key]))}</TableCell>
+                    <TableCell className="text-right tabular-nums">{fmt(num(model[m.key]))}</TableCell>
+                    <TableCell className="text-right tabular-nums">{fmt(num(copy?.[m.key]))}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
       {byTask.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>By task</CardTitle>
-            <CardDescription>One example per task, so each row is a single data point.</CardDescription>
+            <CardDescription>
+              Each task is scored separately. With few examples per task, small differences between rows are noise.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>

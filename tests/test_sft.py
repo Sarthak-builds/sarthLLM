@@ -146,3 +146,24 @@ def test_guard_edit_keeps_good_edits_and_reverts_bad_ones():
         source,
         True,
     )  # rewrote everything
+
+
+def test_cached_decode_matches_the_reference_decoder():
+    import torch
+
+    from sarthllm.model.llm import SarthLLM
+    from sarthllm.sft.decode import greedy_clean, greedy_clean_cached
+
+    tiny = {
+        "vocab_size": 50257,
+        "context_length": 128,
+        "emb_dim": 32,
+        "n_heads": 4,
+        "n_layers": 2,
+        "drop_rate": 0.0,
+        "qkv_bias": True,
+    }
+    torch.manual_seed(0)
+    model = SarthLLM(tiny).eval()
+    args = ("Fix the text.", "teh cat sat", "cpu", tiny["context_length"])
+    assert greedy_clean_cached(model, *args) == greedy_clean(model, *args)

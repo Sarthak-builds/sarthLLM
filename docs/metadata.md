@@ -135,6 +135,26 @@ benchmark with `--test-windows 0 --hellaswag-limit 0` on a GPU; the subset is re
 the evaluation was run on CPU. The in-run test loss of 3.852 and the standalone 3.891 agree within
 the expected sampling noise, which is a good check that the reconstructed split matches training.
 
+### 5.7 Run 2: continued pretraining (2026-12-11)
+Warm start from run 1's `best.pt`, trained on the 500M tokens after the first run's budget, with the learning
+rate re-warmed to 3e-4 (cosine to 3e-5). Same held-out windows as run 1. Config: `configs/train_continue.yaml`;
+runbook: [continued-pretraining](runbooks/continued-pretraining.md); decision: [ADR-0020](adr/0020-continued-pretraining-and-editor-guard.md).
+
+| Metric | Run 1 | Run 2 |
+|---|---|---|
+| Steps / tokens this run | 1,888 / 495M | 1,907 / 500M (995M in total) |
+| Final test loss (in-run, 20 batches) | 3.852 | **3.592** |
+| Test loss, 200 windows (CPU) | 3.891 | **3.628** |
+| Perplexity, 200 windows | 48.9 | **37.6** |
+| HellaSwag acc, 500 examples | 31.0% | 32.0% |
+| HellaSwag acc_norm, 500 examples | 31.2% | 30.6% |
+| Throughput | 9,451 tok/s | about 8,500 tok/s |
+| Time | 14.5 h, 2 sessions | about 16 h, 2 sessions |
+
+Test loss by step (run 2): 3.852 at 250, 3.789 at 500, 3.734 at 750, 3.685 at 1,000, 3.646 at 1,250,
+3.617 at 1,500, 3.598 at 1,750, 3.592 at 1,907. The HellaSwag changes are inside the standard error (about 2
+points), so there is no measured gain on that benchmark. The loss gain is real and was still shrinking slowly.
+
 ## 6. Logs and where to find them
 
 - **`metrics.jsonl`** (one JSON record every 10 steps and at evaluation steps): `step`, `tokens_seen`, `lr`, `train_loss`, `grad_norm`, `tokens_per_sec`, `gpu_mem_gb`, and `test_loss` on evaluation steps. Stored in the run folder and in the Hub runs repo.

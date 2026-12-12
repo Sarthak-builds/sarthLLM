@@ -14,7 +14,11 @@ export function SftTab() {
   const train = (sft.config.train ?? {}) as Record<string, unknown>
   const hasChart = runs.length >= 2
   const summary = sft.run
+  const previous = sft.previous?.run
   const isFull = !!summary?.is_full
+  // validation loss that climbs well past its best means the run overfit: best.pt, not the last step, is the model
+  const overfit =
+    summary?.best_val_loss != null && summary.final_val_loss != null && summary.final_val_loss > summary.best_val_loss * 1.05
   // a full run has over a thousand log lines: the table shows evenly spaced points, plus the first, best and last
   const shown = isFull
     ? runs.filter((r, i) => i === 0 || i === runs.length - 1 || r.step === summary?.best_step || r.step % 1000 === 0)
@@ -30,10 +34,20 @@ export function SftTab() {
           </p>
           <p className="mt-1 text-muted-foreground">
             Validation loss fell from {summary.first_val_loss?.toFixed(2)} to {summary.final_val_loss?.toFixed(2)}.
-            The best checkpoint is step {summary.best_step} (val loss {summary.best_val_loss?.toFixed(3)}); the loss then stayed flat,
-            so the task format was learned early. Validation loss measures response tokens only, so check the Evaluation page for
-            whether the model actually beats copying the input.
+            The best checkpoint is step {summary.best_step} (val loss {summary.best_val_loss?.toFixed(3)}).{' '}
+            {overfit
+              ? `After that validation loss climbed back to ${summary.final_val_loss?.toFixed(3)}: the model started to overfit, so the best checkpoint is used, not the last step, and a rerun could stop near step ${Math.ceil(((summary.best_step ?? 0) * 1.5) / 100) * 100}.`
+              : 'The loss then stayed flat, so the task format was learned early.'}{' '}
+            Validation loss measures response tokens only, so check the Evaluation page for whether the model actually beats copying
+            the input.
           </p>
+          {previous && (
+            <p className="mt-2 text-muted-foreground">
+              This run is fine-tuned from the run-2 base. Fine-tuned from the run-1 base, the best validation loss was{' '}
+              {previous.best_val_loss?.toFixed(3)} (step {previous.best_step}), so the better base lowered it by{' '}
+              {((previous.best_val_loss ?? 0) - (summary.best_val_loss ?? 0)).toFixed(3)}.
+            </p>
+          )}
         </div>
       ) : (
         <div role="status" className="rounded-lg border border-dashed bg-muted/40 p-4 text-sm">

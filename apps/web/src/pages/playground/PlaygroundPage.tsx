@@ -20,6 +20,11 @@ const START_COMMAND = 'uv run python scripts/serve_frontend.py'
 
 export default function PlaygroundPage() {
   const project = useProject()
+  const editorScores = (project.evaluation.sft_final ?? {}) as { model?: { cer?: number }; baseline_copy?: { cer?: number }; n?: number }
+  const editorWorse =
+    typeof editorScores.model?.cer === 'number' &&
+    typeof editorScores.baseline_copy?.cer === 'number' &&
+    editorScores.model.cer > editorScores.baseline_copy.cer
   const { status, health, result, error, loading, generate, cancel, recheck, reset } = usePlayground()
   const [mode, setMode] = useState<Mode>('pretrain')
   const [task, setTask] = useState<Task>('combined')
@@ -173,8 +178,10 @@ export default function PlaygroundPage() {
                 <Alert>
                   <AlertTitle>Experimental</AlertTitle>
                   <AlertDescription>
-                    The Editor is a weak result: on a small test it is worse than copying the input, so expect
-                    missed fixes and invented words. See the Evaluation page for the numbers.
+                    {editorWorse
+                      ? 'The Editor is a weak result: on a small test it is worse than copying the input, so expect missed fixes and invented words.'
+                      : 'The Editor is a small model. On the test set it ends up closer to the clean text than the unedited input, but it still misses typos and sometimes changes words. If its draft looks unreliable, your input is returned unchanged.'}{' '}
+                    See the Evaluation page for the numbers.
                   </AlertDescription>
                 </Alert>
               )}
@@ -183,7 +190,7 @@ export default function PlaygroundPage() {
                 <Alert>
                   <AlertDescription>
                     The Editor weights are not loaded on this server
-                    (<code className="font-mono text-xs">artifacts/runs/sft/best.pt</code>), so Editor requests
+                    (<code className="font-mono text-xs">artifacts/runs/sft2/best.pt</code>), so Editor requests
                     will fail here. Run the project locally with the SFT checkpoint to try it.
                   </AlertDescription>
                 </Alert>

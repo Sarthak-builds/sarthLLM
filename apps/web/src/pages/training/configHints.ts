@@ -2,6 +2,7 @@
 export const CONFIG_HINTS: Record<string, string> = {
   data_dir: 'Folder holding the tokenized FineWeb-Edu shards.',
   max_tokens: 'Token budget: training stops after about this many tokens.',
+  fresh_data_after_tokens: 'Run 2 only: train on tokens after this point, so it sees data run 1 never did.',
   test_ratio: 'Fraction of windows held out to measure test loss.',
   micro_batch_size: 'Sequences per GPU forward pass; small to fit a 16 GB T4.',
   tokens_per_step: 'Tokens consumed per optimizer step (batch size in tokens).',

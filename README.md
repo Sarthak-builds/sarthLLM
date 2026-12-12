@@ -43,19 +43,18 @@ maintainer's PC behind a free Cloudflare tunnel during live sessions
 |---|---|
 | Parameters | 124,439,808 (12 layers, 12 heads, 768 dims, 1,024 context) |
 | Data | FineWeb-Edu `sample-10BT`: 1,003,832,771 tokens in 10 `uint16` shards; 500M-token budget |
-| Training | 1,888 steps x 262,144 tokens = 494,927,872 tokens, one pass |
-| Final train loss | 3.901 |
-| Final test loss (in-run, 20 batches) | **3.852** (perplexity 47.1) |
-| Held-out loss (standalone, 200 test windows) | 3.891, perplexity **48.9** |
-| HellaSwag `acc` / `acc_norm` | **31.0% / 31.2%**, standard error 2.1 points, 500 examples (random = 25%) |
-| Throughput / hardware | about 9,451 tokens/s, one Tesla T4 (16 GB), about 14.5 hours over 2 sessions |
-| Instruction-tuned Editor | trained on Kaggle (12,500 steps, val loss 1.67 to 0.92). **Does not work yet:** on a 20-example check it is worse than copying the input (CER 0.40 vs 0.04) |
+| Training | two runs: 1,888 steps (495M tokens), then 1,907 more on 500M unseen tokens = **995M tokens**, one pass each |
+| Final test loss (in-run, 20 batches) | run 1 3.852, run 2 **3.592** (perplexity 47.1 to **36.3**) |
+| Held-out loss (standalone, 200 test windows) | run 1 3.891 / ppl 48.9, run 2 **3.628 / ppl 37.6** |
+| HellaSwag `acc` / `acc_norm` | run 2 **32.0% / 30.6%**, standard error about 2 points, 500 examples (random = 25%); run 1 was 31.0% / 31.2%, so no measurable change |
+| Throughput / hardware | about 9,000 tokens/s, one Tesla T4 (16 GB), about 14.5 h (run 1) + 16 h (run 2), two Kaggle sessions each |
+| Instruction-tuned Editor | fine-tuned from the run-2 base on Kaggle (best val loss 0.713 at step 1,050; the run overfits after that). **Still does not beat copying the input:** on 200 test examples its CER is 0.385 (0.089 with the playground's safety check) against 0.033 for copying, down from 0.431 with the run-1 base |
 
 `acc_norm` is the per-token average variant; the evaluator now also reports a byte-normalised
 `acc_norm_bytes` (comparable with published numbers), but run-001 predates it.
 
 Standalone numbers were measured on a CPU-sized subset (200 of 4,882 test windows, 500 of 10,042
-HellaSwag examples) and are labelled as such. Source: `artifacts/eval/base_results.json`.
+HellaSwag examples) and are labelled as such. Sources: `artifacts/eval/base_results.json` (run 1) and `artifacts/eval/base_results_pretrain2.json` (run 2); how run 2 was done: [continued pretraining](docs/runbooks/continued-pretraining.md), [ADR-0020](docs/adr/0020-continued-pretraining-and-editor-guard.md).
 
 The model learned English structure and style, not reliable facts. Greedy decoding loops; sampled
 output is grammatical and topical but can be confidently wrong. That is expected at about 4 tokens
@@ -109,7 +108,7 @@ uv run python scripts/serve_frontend.py      # http://127.0.0.1:8000 (site + /ap
 ```
 
 **Weights.** The trained checkpoints are in private Hugging Face repos, so a fresh clone has none.
-The site works without them; the playground needs `artifacts/runs/pretrain/best.pt`. Train your own
+The site works without them; the playground needs `artifacts/runs/pretrain2/best.pt`. Train your own
 on the free Kaggle GPU ([runbook](docs/runbooks/kaggle.md)) or point `hf_runs_repo` in
 `configs/train.yaml` at your own Hub repo. The server loads local weights first, then falls back to
 the Hub (needs `HF_TOKEN`).
@@ -136,6 +135,8 @@ Pretraining needs a GPU and an `HF_TOKEN` (set in `.env` or the environment; see
 python -m sarthllm.train.pretrain --config configs/train.yaml
 # short smoke run:
 python -m sarthllm.train.pretrain --config configs/train.yaml --set max_steps=20 micro_batch_size=2
+# continue on the unseen shards (warm start from run 1; this is how the current base was trained):
+python -m sarthllm.train.pretrain --config configs/train_continue.yaml
 ```
 
 Training resumes automatically from the newest checkpoint in `out_dir` or the Hub runs repo and
@@ -150,9 +151,9 @@ a pinned tag) is described in the [Kaggle runbook](docs/runbooks/kaggle.md) and
 ### Evaluate and sample
 
 ```bash
-uv run python scripts/evaluate.py --weights artifacts/runs/pretrain/best.pt \
+uv run python scripts/evaluate.py --weights artifacts/runs/pretrain2/best.pt \
   --test-windows 200 --hellaswag-limit 500
-uv run python scripts/sample.py --weights artifacts/runs/pretrain/best.pt \
+uv run python scripts/sample.py --weights artifacts/runs/pretrain2/best.pt \
   --output artifacts/eval/samples.json
 ```
 
@@ -164,15 +165,18 @@ For the full benchmark (4,882 windows, 10,042 HellaSwag examples) pass `--test-w
 ```bash
 uv run python -m sarthllm.sft.build_data --config configs/sft.yaml
 uv run python -m sarthllm.sft.train --config configs/sft.yaml
-uv run python scripts/evaluate_sft.py --limit 50
+uv run python scripts/evaluate_sft.py --limit 50 --cached   # --cached: KV-cache decoding, much faster on CPU
 ```
 
 The task is multi-task text cleanup: punctuation, typos, spacing, combined noise, and identity
 examples that teach the model not to over-edit. Loss is computed on response tokens only. The full
-run finished on Kaggle, but the model currently scores **worse than copying the input** on a
-20-example evaluation (CER 0.40 vs 0.04; 35% of outputs do not finish). A decode-length bug that
-made every output look like a failure was found and fixed; the remaining gap is the model itself
-(a small base model that is weak at exact copying).
+run finished on Kaggle twice (from the run-1 base and from the run-2 base). The better base helps:
+on 200 test examples the CER fell from 0.431 to 0.385 and exact match rose from 1% to 5.5%, but the
+Editor is still **worse than copying the input** (CER 0.033), and 38% of its outputs fail. The
+playground therefore returns your input unchanged when a draft looks unreliable
+([ADR-0020](docs/adr/0020-continued-pretraining-and-editor-guard.md)), which brings the CER to 0.089.
+A decode-length bug that made every output look like a failure was found and fixed earlier; the
+remaining gap is the model itself (a small base that is weak at exact copying).
 Design: [`docs/instruction_tuning.md`](docs/instruction_tuning.md).
 
 ## Project layout
@@ -213,7 +217,7 @@ Built by Sarthak: [portfolio](https://sarthakbuilds.in), [GitHub](https://github
 - Dashboard: <https://sarthllm.vercel.app>
 - Project page: <https://huggingface.co/spaces/Sarthakhq/sarthllm>
 - Source code: [Sarthak-builds/sarthLLM](https://github.com/Sarthak-builds/sarthLLM)
-- Checkpoints, `best.pt` and `metrics.jsonl`: [Sarthakhq/sarthllm-runs](https://huggingface.co/Sarthakhq/sarthllm-runs) (private)
+- Checkpoints, `best.pt` and `metrics.jsonl`: [Sarthakhq/sarthllm-runs](https://huggingface.co/Sarthakhq/sarthllm-runs) (run 1) and [Sarthakhq/sarthllm-pretrain2-runs](https://huggingface.co/Sarthakhq/sarthllm-pretrain2-runs) (run 2), both private
 - SFT checkpoints and metrics: [Sarthakhq/sarthllm-sft-runs](https://huggingface.co/Sarthakhq/sarthllm-sft-runs) (private)
 - Tokenized dataset: [Sarthakhq/sarthllm-fineweb-edu-1b](https://huggingface.co/datasets/Sarthakhq/sarthllm-fineweb-edu-1b) (private)
 
@@ -223,16 +227,16 @@ planned.
 
 ## Known limits
 
-- About 4 tokens per parameter is well below the roughly 20 that scaling studies suggest as
-  compute-optimal; more data would help more than more epochs.
+- About 8 tokens per parameter (995M tokens) is still well below the roughly 20 that scaling studies suggest
+  as compute-optimal, and the test loss was still falling; more data would help more than more epochs.
 - 1,024-token context, English only, learned absolute positions.
 - Base-model generation uses a KV cache, but the SFT evaluation decoder does not, so evaluating the
   Editor on CPU is slow.
 - Facts are unreliable. Use the base model for structure and style, not knowledge.
 - Standalone evaluation numbers come from CPU-sized subsets (standard error about 2 points on
   HellaSwag).
-- The instruction-tuned Editor does **not work yet** (worse than copying the input on a small
-  check), and synthetic corruption may not match real messy text.
+- The instruction-tuned Editor does **not work yet** (worse than copying the input on a 200-example
+  test, even with the safety check), and synthetic corruption may not match real messy text.
 - The base model is a v1. A Llama-style v2 (RMSNorm, RoPE, GQA, SwiGLU) is planned on the same data
   for a fair comparison ([ADR-0015](docs/adr/0015-deferred-and-rejected-ideas.md)).
 - The hosted playground works only while the maintainer's PC is live (the header shows online/offline); the

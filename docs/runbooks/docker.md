@@ -24,8 +24,8 @@ The image has none, and the trained checkpoints are in private repos. Train your
 
 | Mode | Where the container looks | If missing |
 |---|---|---|
-| Base model | `artifacts/runs/pretrain/best.pt` (mounted) | downloads from the private Hub repo; needs `HF_TOKEN` |
-| Editor (SFT) | `artifacts/runs/sft/best.pt` (mounted) | the playground reports "no weights" for this mode |
+| Base model | `artifacts/runs/pretrain2/best.pt` (mounted) | downloads from the private Hub repo; needs `HF_TOKEN` |
+| Editor (SFT) | `artifacts/runs/sft2/best.pt` (mounted) | the playground reports "no weights" for this mode |
 
 `HF_TOKEN` is read from your shell or `.env` (compose interpolation). Only this one variable enters
 the container; `KAGGLE_*` never do.
@@ -45,7 +45,7 @@ docker compose logs app                   # shows which weights were loaded
 - **First generation request is slow:** the model is loading (and downloading if not mounted). CPU
   generation is slow by design; keep the max-token setting small.
 - **`No weights available for mode 'sft'`:** mount the folder that contains
-  `runs/sft/best.pt`, or copy it from the SFT Hub repo into `artifacts/runs/sft/`.
+  `runs/sft2/best.pt`, or copy it from the SFT Hub repo into `artifacts/runs/sft2/`.
 - **Build fails on the CPU torch step:** check network access to `download.pytorch.org`.
 
 To share this container with others through a free tunnel, see [go live](go-live.md).

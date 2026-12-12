@@ -6,17 +6,24 @@ export interface ShardUse {
   file: string
   tokens: number
   used: number
+  usedFirst: number // part of `used` read by the first run; the rest was read by run 2
   state: 'full' | 'partial' | 'unused'
 }
 
-/** Walk shards in order and mark how much of the token budget each one consumed. */
-export function shardUsage(shards: { file: string; tokens: number }[], budget: number): ShardUse[] {
+/**
+ * Walk shards in order and mark how much of the token budget each one consumed.
+ * With `firstRun` set, `used` is the total and `usedFirst` the part read by the first run (the rest is run 2).
+ */
+export function shardUsage(shards: { file: string; tokens: number }[], budget: number, firstRun = budget): ShardUse[] {
   let left = budget
+  let leftFirst = Math.min(firstRun, budget)
   return shards.map((s) => {
     const used = Math.max(0, Math.min(s.tokens, left))
     left -= used
+    const usedFirst = Math.max(0, Math.min(s.tokens, leftFirst))
+    leftFirst -= usedFirst
     const state = used <= 0 ? 'unused' : used >= s.tokens ? 'full' : 'partial'
-    return { ...s, used, state }
+    return { ...s, used, usedFirst, state }
   })
 }
 

@@ -12,6 +12,19 @@ export interface SftScores {
   failure_rate: number; over_edit_rate: number
 }
 
+export interface TrainingRun {
+  config: Record<string, unknown>
+  metrics: TrainMetric[]
+  eval_points: TrainMetric[]
+  final: Record<string, unknown>
+  summary: Record<string, string | number>
+}
+export interface SftRunSummary {
+  steps: number; is_full: boolean; examples_seen?: number
+  first_val_loss?: number | null; final_val_loss?: number | null
+  best_val_loss?: number | null; best_step?: number | null; final_train_loss?: number
+}
+
 export interface ProjectData {
   project: {
     name: string; tagline: string; summary: string
@@ -34,17 +47,16 @@ export interface ProjectData {
     source: string; license: string; docs_consumed: number; total_tokens_built: number
     shards: { file: string; tokens: number }[]
     tokens_used: number; windows: number; train_windows: number; test_windows: number
+    // run 1 read the first `tokens_used_run1` tokens; run 2 continued on the rest, up to `tokens_used`
+    tokens_used_run1?: number; tokens_trained?: number; windows_run2?: number
     dtype: string; tokenizer: string; flow: unknown[]
   }
-  training: {
-    config: Record<string, unknown>
-    metrics: TrainMetric[]
-    eval_points: TrainMetric[]
-    final: Record<string, unknown>
-    summary: Record<string, string | number>
-  }
+  // run 1; `continued` is run 2 (warm start, 500M further tokens, same held-out text)
+  training: TrainingRun & { continued?: TrainingRun }
   evaluation: {
     base: Record<string, unknown>
+    base_continued?: Record<string, unknown>
+    sft_previous?: Record<string, unknown>
     sft_smoke: Record<string, unknown>
     sft_final?: Record<string, unknown>
     standard: unknown[]
@@ -57,11 +69,8 @@ export interface ProjectData {
   sft: {
     config: Record<string, unknown>; meta: Record<string, unknown>
     runs: SftRun[]; smoke: Record<string, unknown>
-    run?: {
-      steps: number; is_full: boolean; examples_seen?: number
-      first_val_loss?: number | null; final_val_loss?: number | null
-      best_val_loss?: number | null; best_step?: number | null; final_train_loss?: number
-    }
+    run?: SftRunSummary
+    previous?: { run: SftRunSummary; runs: SftRun[] } | null
     tasks: { task: string; input: string; target: string }[]; status: string
   }
   generated_from: { metrics_records: number; has_eval: boolean; has_samples: boolean }

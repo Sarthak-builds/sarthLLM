@@ -16,7 +16,7 @@ visitor -> sarthllm.vercel.app -> reads api.json (HF Space) -> https://<random>.
    - Windows: `winget install --id Cloudflare.cloudflared` (reopen the terminal afterwards)
    - macOS: `brew install cloudflared`; Linux: see Cloudflare's install docs.
 3. `HF_TOKEN` with **write** access in your shell or `.env` (it publishes `api.json` to the Space).
-4. The base checkpoint at `artifacts/runs/pretrain/best.pt` (or `HF_TOKEN` access to the runs repo, so the
+4. The base checkpoint at `artifacts/runs/pretrain2/best.pt` (or `HF_TOKEN` access to the runs repo, so the
    container downloads it on the first request).
 5. `uv sync --extra dev` once.
 

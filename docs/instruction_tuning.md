@@ -195,6 +195,46 @@ invent words ("heultaneously"). The 124M base model, trained on about 0.5B token
 long text exactly, and the loss flattened after step 750. Likely next steps: more or better base
 pretraining, a shorter-text task, or a smaller fine-tune with a larger eval on a GPU.
 
+### Run 2: fine-tuned from the continued-pretraining base (2026-12-12)
+
+Same data, same hyperparameters, a different starting point: the run-2 base (test loss 3.59) from
+[ADR-0020](adr/0020-continued-pretraining-and-editor-guard.md). The run is in its own Hub repo
+(`sarthllm-sft2-runs`).
+
+| | Run 1 (run-1 base) | Run 2 (run-2 base) |
+|---|---|---|
+| Validation loss at step 50 | 1.67 | 1.32 |
+| Best validation loss (step) | 0.919 (750) | **0.713 (1,050)** |
+| Validation loss at the end (step 12,500) | 0.938 | 0.802 |
+
+The better base starts lower and reaches a clearly lower best loss, but validation loss then **rises**
+(0.71 to 0.80), so the run overfits after about 1,000 steps and `best.pt` (not the last step) is the model.
+A rerun can stop near step 1,500.
+
+Evaluation on 200 test examples (40 per task, greedy, KV-cache decoder, same examples for every row):
+
+| | Run-1 Editor | Run-2 Editor | Run-2 with safety check | Copy input | Rule baseline |
+|---|---|---|---|---|---|
+| CER (lower is better) | 0.431 | 0.385 | 0.089 | 0.033 | 0.030 |
+| Exact match | 1.0% | 5.5% | 7.5% | 20% | 20% |
+| Number preservation | 76% | 77.5% | 87.5% | 100% | 100% |
+| Failure rate | 41.5% | 38.5% | n/a | 0.5% | 0.5% |
+| Over-edit rate | 95% | 72.5% | 62.5% | 0% | 0% |
+
+By task, run-2 CER: punctuation 0.23, typos 0.48, spacing 0.43, combined 0.64, identity 0.15.
+
+**Reading it honestly.** The better base improved every metric a little, but the Editor is still far from
+copying the input (CER 0.385 against 0.033), and it fails on about 38% of examples. The safety check (`guard_edit`)
+returns the input unchanged when the draft never stops, loops, changes size wildly or rewrites most characters. It
+stepped in for 25% of the examples and cut the CER to 0.089, which is a guarantee against the worst failures, not
+a better Editor. The evaluation is on synthetic corruption only. Next options: more pretraining tokens (the base
+is still under 8 tokens per parameter), a smaller task such as spacing only, or a formulation that predicts edits
+instead of rewriting the whole text.
+
+Files: `artifacts/eval/sft_eval_run1_n200.json`, `sft_eval_run2_n200.json`, and the earlier 20-example result
+`sft_eval_real.json`. Reproduce with
+`uv run python scripts/evaluate_sft.py --cached --limit 40 --weights <best.pt> --output <file>`.
+
 ### Smoke run (kept for history)
 
 The pipeline was smoke-tested on 120 train / 20 val / 40 test examples for 2 optimizer steps. It

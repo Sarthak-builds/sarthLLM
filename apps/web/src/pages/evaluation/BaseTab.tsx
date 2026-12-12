@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from 'recharts'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { ProjectData } from '@/data/types'
 import { fmt, num } from './format'
 
@@ -19,8 +20,57 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
   )
 }
 
+function Compare({ first, second }: { first: Record<string, unknown>; second: Record<string, unknown> }) {
+  const rows = [
+    { label: 'Test loss', key: 'test_loss', digits: 3, better: 'lower' },
+    { label: 'Perplexity', key: 'perplexity', digits: 1, better: 'lower' },
+    { label: 'HellaSwag acc', key: 'hellaswag_acc', digits: 3, better: 'higher' },
+    { label: 'HellaSwag acc_norm', key: 'hellaswag_acc_norm', digits: 3, better: 'higher' },
+  ]
+  const se = num(second.hellaswag_stderr)
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Run 1 against run 2</CardTitle>
+        <CardDescription>
+          Same {String(second.test_windows)} held-out windows and {String(second.hellaswag_examples)} HellaSwag examples for both.
+          Run 2 continued pretraining on 500M further tokens (about 995M in total).
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Metric</TableHead>
+              <TableHead className="text-right">Run 1</TableHead>
+              <TableHead className="text-right">Run 2</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((r) => (
+              <TableRow key={r.key}>
+                <TableCell>
+                  {r.label} <span className="text-xs text-muted-foreground">({r.better} is better)</span>
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{fmt(first[r.key], r.digits)}</TableCell>
+                <TableCell className="text-right tabular-nums">{fmt(second[r.key], r.digits)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        <p className="text-sm text-muted-foreground">
+          Loss and perplexity improved clearly. The HellaSwag changes are inside the noise
+          {se !== undefined ? ` (standard error ±${fmt(se)})` : ''}, so there is no measurable gain on that benchmark yet.
+        </p>
+      </CardContent>
+    </Card>
+  )
+}
+
 export function BaseTab({ evaluation }: { evaluation: ProjectData['evaluation'] | undefined }) {
-  const base = evaluation?.base
+  const continued = evaluation?.base_continued
+  const hasContinued = !!continued && Object.keys(continued).length > 0
+  const base = hasContinued ? continued : evaluation?.base
   if (!base || Object.keys(base).length === 0) {
     return <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">No base-model evaluation has been recorded yet.</p>
   }
@@ -49,6 +99,7 @@ export function BaseTab({ evaluation }: { evaluation: ProjectData['evaluation'] 
           Loss is per-token cross-entropy and acc_norm is length-normalised. {evaluation?.caveat ?? ''}
         </p>
       </div>
+      {hasContinued && evaluation?.base && <Compare first={evaluation.base} second={continued} />}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Test loss" value={fmt(base.test_loss)} note={testWindows ? `${testWindows} held-out windows` : undefined} />
         <Stat label="Perplexity" value={fmt(base.perplexity, 1)} note="exp(test loss)" />
