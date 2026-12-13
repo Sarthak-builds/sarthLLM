@@ -1,10 +1,11 @@
-# docker compose up --build   ->   http://localhost:8000
+# docker compose up --build   ->   http://localhost:8000   (SARTHLLM_PORT changes the host port)
 services:
   app:
     build: .
     image: sarthllm:latest
     ports:
-      - "8000:8000"
+      # host port is configurable when 8000 is taken: SARTHLLM_PORT=8001 docker compose up
+      - "${SARTHLLM_PORT:-8000}:8000"
     environment:
       # only the Hub token is passed in; Kaggle keys never enter the container
       HF_TOKEN: ${HF_TOKEN:-}

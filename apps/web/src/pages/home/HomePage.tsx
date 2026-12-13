@@ -4,6 +4,7 @@ import { useProject } from '@/data/useProject'
 import type { StatusItem } from '@/data/types'
 import { useExternalLinks } from '@/components/layout/ExternalLinks'
 import { cn } from '@/lib/utils'
+import { HeroAnimation } from './HeroAnimation'
 
 const SECTIONS = [
   { to: '/architecture', title: 'Pipeline', desc: 'Thirteen steps from raw web text to a served model. Click any step for what, why and the numbers.' },
@@ -56,7 +57,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-16">
-      <section aria-labelledby="hero-title" className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-end">
+      <section aria-labelledby="hero-title" className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
         <div>
           <h1 id="hero-title" className="text-5xl font-semibold text-balance sm:text-6xl">
             {project.name}
@@ -78,6 +79,9 @@ export default function HomePage() {
               See the results
             </Link>
           </div>
+          <div className="mt-8 max-w-xl">
+            <HeroAnimation />
+          </div>
         </div>
 
         <section aria-labelledby="results-title" className="rounded-xl border bg-card">
@@ -95,6 +99,35 @@ export default function HomePage() {
           </dl>
           <p className="border-t px-4 py-3 text-[13px] text-muted-foreground">{evaluation.caveat}</p>
         </section>
+      </section>
+
+      <section aria-labelledby="problem-title">
+        <h2 id="problem-title" className="mb-4 text-2xl font-semibold">Problem statement</h2>
+        <div className="grid gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-3">
+          {[
+            {
+              k: 'The goal',
+              t: 'Build a language model end to end, on free compute.',
+              d: `Train a ${fmt(model.parameter_total)}-parameter GPT-2-small from scratch on FineWeb-Edu with one free Kaggle T4, then fine-tune it into a text-cleanup Editor. Every step is written by hand and measured.`,
+            },
+            {
+              k: 'What is wrong',
+              t: 'The results are modest, and the Editor is not useful yet.',
+              d: `${fmt(continued?.summary?.tokens_total ?? training.summary?.tokens_seen)} training tokens is about 8 per parameter, well under the ~20 a model this size wants. Held-out loss is ${fix(final.test_loss, 2)}, HellaSwag sits at chance plus a few points, greedy text loops${hasEditor && editorWorse ? ', and the Editor is further from the clean text than simply copying the input' : ''}.`,
+            },
+            {
+              k: 'What fixes it',
+              t: 'Fix the task and the measurement before buying more compute.',
+              d: 'Score on the full benchmarks, replace the free-rewrite Editor with copy-first editing plus a strict fallback, fix decoding, and only then train on more fresh tokens.',
+            },
+          ].map((c) => (
+            <div key={c.k} className="bg-card p-5">
+              <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">{c.k}</p>
+              <h3 className="mt-2 text-lg leading-snug font-semibold text-balance">{c.t}</h3>
+              <p className="mt-2 text-sm text-muted-foreground text-pretty">{c.d}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {hasEditor && (

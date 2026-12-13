@@ -14,9 +14,8 @@ export const NAV = [
   { to: '/playground', label: 'Playground', end: false },
 ]
 
-/** The logo icon: a causal attention mask. Each token sees itself (solid green) and the past; the future is empty. */
+/** The logo icon: a causal attention mask in black and white. Each token sees itself (solid) and the past; the future is empty. */
 export function LogoMark({ className = 'size-7' }: { className?: string }) {
-  const G = '#16a34a'
   const cell = (x: number, y: number, opacity?: number) => (
     <rect
       key={`${x}-${y}`}
@@ -25,16 +24,15 @@ export function LogoMark({ className = 'size-7' }: { className?: string }) {
       width="11"
       height="11"
       rx="2.5"
-      fill={opacity === undefined ? 'none' : G}
+      fill={opacity === undefined ? 'none' : 'currentColor'}
       fillOpacity={opacity}
-      stroke={opacity === undefined ? G : undefined}
+      stroke={opacity === undefined ? 'currentColor' : undefined}
       strokeOpacity={opacity === undefined ? 0.3 : undefined}
     />
   )
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <rect width="64" height="64" rx="14" fill="#ffffff" />
-      <rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke={G} strokeOpacity="0.35" strokeWidth="2" />
+    <svg viewBox="0 0 64 64" className={cn('text-foreground', className)} aria-hidden="true">
+      <rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="currentColor" strokeWidth="2" />
       {cell(10.5, 10.5, 1)}
       {cell(26.5, 10.5)}
       {cell(42.5, 10.5)}
@@ -62,7 +60,7 @@ export function AppShell() {
           <NavLink to="/" className="mr-auto flex items-center gap-2.5 text-lg font-bold tracking-tight md:mr-0">
             <LogoMark />
             <span>
-              Sarth<span className="text-[#16a34a] dark:text-[#4ade80]">LLM</span>
+              Sarth<span className="font-normal">LLM</span>
             </span>
           </NavLink>
           <nav aria-label="Primary" className="order-last flex w-full gap-1 overflow-x-auto md:order-none md:w-auto md:flex-1">

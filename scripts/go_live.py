@@ -82,7 +82,7 @@ def publish(api, space, payload):
 
 
 def start_server(port, cors, use_docker):
-    env = {**os.environ, "SARTHLLM_CORS_ORIGIN": cors}
+    env = {**os.environ, "SARTHLLM_CORS_ORIGIN": cors, "SARTHLLM_PORT": str(port)}
     if use_docker:
         if subprocess.run(["docker", "info"], capture_output=True).returncode != 0:
             raise SystemExit("Docker is not running. Start Docker Desktop, or use --no-docker.")
