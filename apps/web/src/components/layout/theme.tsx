@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { MoonIcon, SunIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 type Theme = 'light' | 'dark'
@@ -26,11 +27,11 @@ export function ThemeToggle() {
   return (
     <Button
       variant="outline"
-      size="sm"
-      aria-label="Toggle theme"
+      size="icon-sm"
+      aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
       onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
     >
-      {theme === 'dark' ? 'Light' : 'Dark'}
+      {theme === 'dark' ? <SunIcon aria-hidden="true" /> : <MoonIcon aria-hidden="true" />}
     </Button>
   )
 }
